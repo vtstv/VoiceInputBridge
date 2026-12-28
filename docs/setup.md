@@ -65,7 +65,7 @@ Universal Smart Return works when LeanKey starts recognition and Android exposes
 | SmartTube Beta main search | Inserted the query. The channel filter did not start recognition in testing. |
 | VoiceInputBridge test field | Inserted the transcript. |
 
-The service waits at least 550 ms after detecting Amazon voice search before requesting Back once. It allows up to ten seconds after recognition. Filmix uses its dedicated search field ID. Elsewhere the original app, window, focused node, class, ID and text must match. Text is inserted at the original cursor or replaces a selection. The receiving app controls search submission.
+After transcription the service can request Back once, either when Alexa still has focus after two seconds or at least 550 ms after detecting Amazon search. It waits up to 40 seconds for the original field. The microphone is already released during this wait. Filmix uses its dedicated search field ID. Elsewhere the original app, window, focused node, class, ID and text must match. Text is inserted at the original cursor or replaces a selection. The receiving app controls search submission.
 
 If the field rejects direct editing or its selection is unavailable, a prompt offers one retry. Press the LeanKey microphone in the same unchanged field within 45 seconds without pressing Alexa. A different field or an expired retry discards the phrase. When the original field cannot be verified, automatic insertion stops. Choose Two-step manually for incompatible fields.
 

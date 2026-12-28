@@ -11,6 +11,7 @@ import android.widget.Toast;
 public final class SmartReturn extends AccessibilityService {
   static final String PREF = "smartReturn";
   private static final String FILM = "com.filmix.tv",
+      ALEXA = "com.amazon.vizzini",
       AMAZON = "com.amazon.tv.launcher",
       SEARCH = AMAZON + ".deeplink.activity.DirectiveSearchResultsActivityDI";
   private static SmartReturn service;
@@ -195,7 +196,7 @@ public final class SmartReturn extends AccessibilityService {
     if (s == null || !s.active) return;
     s.transcript = text;
     s.started = SystemClock.elapsedRealtime();
-    s.deadline = s.started + 10000;
+    s.deadline = s.started + 40000;
     s.timer.postDelayed(s::attempt, 300);
   }
 
@@ -227,9 +228,12 @@ public final class SmartReturn extends AccessibilityService {
     if (root != null)
       try {
         String pkg = String.valueOf(root.getPackageName());
-        if (AMAZON.equals(pkg) && search && !back && now >= backAfter) {
+        // Alexa may stay in the foreground on a network timeout after capture ends.
+        boolean stalledAlexa = ALEXA.equals(pkg) && !search && now - started >= 2000;
+        boolean results = AMAZON.equals(pkg) && search && now >= backAfter;
+        if (!back && (results || stalledAlexa)) {
           back = true;
-          log("requesting Back");
+          log(stalledAlexa ? "closing Alexa" : "requesting Back");
           if (!performGlobalAction(GLOBAL_ACTION_BACK)) {
             fail();
             return;
@@ -270,7 +274,7 @@ public final class SmartReturn extends AccessibilityService {
             }
         } else if (!origin.equals(pkg)
             && !AMAZON.equals(pkg)
-            && !"com.amazon.vizzini".equals(pkg)
+            && !ALEXA.equals(pkg)
             && !"org.liskovsoft.androidtv.rukeyboard".equals(pkg)) {
           fail();
           return;
