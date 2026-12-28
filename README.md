@@ -1,40 +1,52 @@
-# VoiceInputBridge for FireTV
+# VoiceInputBridge for Fire TV
 
-Dictate into LeanKey on Fire TV with the Alexa Voice Remote. Universal Smart Return can close Amazon search and insert the transcript in the original field.
+Dictate into LeanKey with the Alexa Voice Remote. VoiceInputBridge sends a short recording to GroqCloud or Gemini and returns the transcript to the active text field. If Amazon search takes focus, **Universal Smart Return** can bring you back to the original app.
 
-[Desktop installer](#desktop-installer) · [Uninstall](#uninstall) · [Linux](#linux) · [Windows](#windows) · [Manual setup](#install) · [Update](#update) · [Troubleshooting](docs/setup.md#troubleshooting)
+[Download the latest release](https://github.com/vtstv/VoiceInputBridge/releases/latest) · [Quick start](#quick-start) · [Manual setup](#manual-setup) · [Update](#update) · [Uninstall](#uninstall) · [Troubleshooting](docs/setup.md#troubleshooting)
 
-## Interface language
+![VoiceInputBridge on Fire TV before adding a key, with provider, model, language and insertion settings on the left and voice tests on the right](docs/images/fire-tv.png)
 
-Both apps start in English. Choose **English**, **Русский** or **Deutsch** in **Language** at the top right of the desktop installer or **Interface language** at the bottom right on Fire TV. Each device remembers its own choice. Set **Dictation language** separately for speech recognition.
+## Quick start
 
-## Desktop installer
+You need a Fire TV running Android 11 (API 30) or later, an Alexa Voice Remote, [LeanKey](https://github.com/yuliskov/LeanKeyboard/releases) and a [GroqCloud](https://console.groq.com/keys) or [Gemini](https://aistudio.google.com/apikey) API key. No root required. Provider quotas and charges may apply.
 
-No terminal required. Use the Linux or Windows installer from the release files. It includes the signed VoiceInputBridge APK. Use the [manual steps](#before-you-start) if you prefer ADB commands.
+1. **Prepare the TV.** Connect both devices to the same trusted network. Enable **Settings → My Fire TV → Developer Options → ADB Debugging**. [Missing Developer Options?](docs/setup.md#connect)
+2. **Open the installer** from a writable folder. On Linux, allow execution of [VoiceInputBridge-Setup-Linux](https://github.com/vtstv/VoiceInputBridge/releases/latest/download/VoiceInputBridge-Setup-Linux) in file properties. On Windows, run [VoiceInputBridge-Setup-Windows.exe](https://github.com/vtstv/VoiceInputBridge/releases/latest/download/VoiceInputBridge-Setup-Windows.exe). Both include the signed app. If ADB is missing, click **Get Platform Tools**, extract the archive and browse to `adb` or `adb.exe`.
+3. **Find Fire TV** and select your device. If discovery fails, enter the IP address from **About → Network**. Choose **Install and configure**. If LeanKey is missing, click **Get LeanKey** and select its APK.
+4. **Choose a provider.** Enter the API key in the masked field or leave it blank to enter on the TV. For automatic return from Amazon search, enable **Smart Return**. Review [permissions](#permissions-and-privacy) before clicking **Continue**.
+5. **Confirm on both devices.** Approve ADB debugging on the TV and check the model and address on the computer. For key transfer, compare the pairing codes. Only if they match, select **Save key** on the TV.
+6. **Set up dictation.** Open VoiceInputBridge. If you skipped the key, select **Provider**, then **API key** and save it. Choose **Model** and **Dictation language**. If you granted accessibility access, select **Insertion → Universal Smart Return**.
+7. **Try it.** Open a search field, select the **LeanKey microphone first**, then hold **Alexa**, speak and release. Check the text. Turn off ADB Debugging when finished. Dictation works without the computer.
 
-1. Connect the computer and Fire TV to the same trusted network. On Fire TV, enable **My Fire TV → Developer Options → ADB Debugging**.
-2. Open **VoiceInputBridge-Setup-Linux** on Linux or **VoiceInputBridge-Setup-Windows.exe** on Windows. On Linux, allow execution in the file properties first. If ADB is missing, click **Get Platform Tools**, extract the archive and browse to `adb` or `adb.exe`.
-3. Click **Find Fire TV** and select your device. If discovery fails, enter the address from **About → Network**. If LeanKey is missing, click **Get LeanKey** and select its APK. Use **Install and configure** for initial setup. Select **Smart Return** only if you want to grant screen and navigation access.
-4. Choose [GroqCloud](https://console.groq.com/keys) or [Gemini](https://aistudio.google.com/apikey). Enter the key in the masked field or leave it blank to set it on TV later. Click **Continue**. Approve debugging on the TV and confirm the device on your computer.
-5. For key transfer, compare the pairing codes. Only accept matching codes, then select **Save key** on Fire TV. Cancel to leave the existing key unchanged. No API key belongs in a command, issue or log.
-6. On the TV, choose **Model** and **Dictation language**. If you enabled Smart Return, choose **Insertion → Universal Smart Return**. [Test dictation](#test-and-disconnect) and turn off ADB Debugging.
+Both interfaces start in English. Choose English, Russian or German using **Language** in the installer or **Interface language** on the TV. [Dictation language](docs/setup.md#dictation-language) is independent and defaults to Russian. Choose from 16 languages or auto-detection.
 
-Use **Update only** to keep the current service settings or **Update API key** to change credentials. **Restore settings** restores the last keyboard, recognition and accessibility selections during the current session. Installed apps, permissions and saved keys remain. [Installer details](docs/installer.md)
+## Compatibility
 
-### Update an API key
+Tested with a Fire TV Stick 4K (2nd generation), Fire OS 8, LeanKey and GroqCloud Whisper Large V3 Turbo. In Filmix search and SmartTube Beta main search, Smart Return closed Amazon search and inserted the spoken query. SmartTube’s channel filter did not start recognition. Gemini support has not been tested with a live key.
 
-Choose **Task → Update API key**. Check the saved address or click **Find Fire TV**. Select the provider, enter the new key and click **Update API key**. Check the model, address and matching codes. Select **Save key** on Fire TV to confirm or **Cancel** to keep the current key. This action requires no APK and leaves permissions and services unchanged.
+| Insertion mode | When to use it |
+| --- | --- |
+| Automatic | LeanKey keeps focus and inserts the transcript directly. |
+| Universal Smart Return | Amazon search takes focus. The original field must still be identifiable and editable. |
+| Two-step | Return manually to the field and press only the LeanKey microphone again within 45 seconds. |
 
-Keep the installer in a writable folder. Its private `VoiceInputBridge.local/` folder holds the last IP address, wizard preferences and recovery records. Keep it when updating the installer. Never share it. The wizard does not save API keys.
+**Test voice** lets you review the transcript before inserting it. To test the full return path, use the LeanKey microphone inside the destination app.
+
+## Permissions and privacy
+
+Setup selects LeanKey as the keyboard and VoiceInputBridge as the Android recognizer. Other speech clients may stop working. Both apps need microphone access. The installer also grants the [storage permissions requested by LeanKey](docs/setup.md#leankey-permissions). Optional Smart Return uses accessibility access to inspect fields and navigate windows.
+
+The selected provider receives audio. Alexa may process the same button press independently. Avoid sensitive speech. The TV encrypts saved API keys. The installer keeps the last address, preferences and recovery records in `VoiceInputBridge.local/` beside the executable. Keep this folder private and retain it for updates and removal. [Privacy and data flow](docs/privacy.md)
+
+## Update an API key
+
+Choose **Task → Update API key**, verify the TV address, select the provider and enter the new key. Click **Update API key**, compare codes and choose **Save key** on the TV. **Cancel** keeps the existing key. This action needs no APK and leaves permissions and services unchanged.
 
 ## Dictation models
 
-Choose **Provider**, then **API key → Save key**. Open **Model** to choose a model for both **Test voice** and LeanKey. The app remembers each provider separately.
+**Model** applies to both LeanKey and Test voice. GroqCloud lists active multilingual Whisper Large models. Gemini lists likely compatible Flash, Flash Lite and Pro models based on names and support for `generateContent`.
 
-- **GroqCloud** lists active multilingual Whisper Large models. Start with Turbo for speed.
-- **Gemini** lists Flash, Flash Lite and Pro models with `generateContent`. Compatibility is estimated from model names and methods. Check access with **Test voice**. Provider quotas and pricing vary.
-
-Opening settings or selecting a provider loads its catalog when missing or older than 24 hours. **Model → Refresh models** checks immediately. A failed refresh keeps the last list or the built-in default. If a successful refresh drops your model, the app selects the default when available, otherwise the first match. Replacing or removing a key resets that provider’s list and choice.
+The app remembers each provider’s selection. Opening settings or selecting a provider loads the catalog if it is missing or at least 24 hours old. **Model → Refresh models** checks immediately. A failed refresh keeps the last list or built-in default. Replacing a key resets that provider’s list and choice.
 
 ## Uninstall
 
@@ -47,14 +59,18 @@ The wizard restores recorded defaults that still point to VoiceInputBridge or Le
 
 **Without a matching record**, including installations made before recovery tracking or on a different computer, the wizard removes only VoiceInputBridge and its own service references. It cannot infer prior defaults. [Recovery details](docs/installer.md#uninstall-and-recovery)
 
-## Before you start
+## Manual setup
+
+Choose [Linux](#linux) or [Windows](#windows) below. The installation commands are shared unless marked otherwise.
+
+### Before you start
 
 - Connect your computer and Fire TV to the same trusted network. VoiceInputBridge requires Android API level 30 or higher. No root required.
 - On Fire TV, enable **Settings → My Fire TV → Developer Options → ADB Debugging**. Find the IP address under **About → Network**. [Missing Developer Options?](docs/setup.md#connect)
 - Download the signed VoiceInputBridge APK and rename it to `VoiceInputBridge.apk`. For a new installation, download [LeanKey](https://github.com/yuliskov/LeanKeyboard/releases) as `LeanKey.apk` if needed. Keep both files in the same folder.
 - For first-time setup, get a [GroqCloud](https://console.groq.com/keys) or [Gemini](https://aistudio.google.com/apikey) API key. For manual setup, enter it in the TV app. GroqCloud has been tested on Fire TV. Gemini has not been tested with a live key.
 
-## Connect
+### Connect
 
 Choose **one** block below. Run the remaining commands in the same terminal. Stop on errors.
 
@@ -96,7 +112,7 @@ adb -s "$tv" shell getprop ro.build.version.sdk
 
 Continue when you see `device` and an API level of at least 30. Already installed? Skip to [Update](#update).
 
-## Install
+### Install
 
 **1. Save the original settings** for [rollback](#restore-previous-settings). Keep blank lines and `null` values.
 
@@ -196,12 +212,6 @@ In VoiceInputBridge, choose **Insertion → Universal Smart Return**.
 
 Focus a field in VoiceInputBridge, Filmix or SmartTube main search. Select the **LeanKey microphone**, hold **Alexa** while speaking, then release. Verify that the text appears in the original field.
 
-| Mode | How it works |
-| --- | --- |
-| Automatic | LeanKey inserts the transcript if the field keeps focus. |
-| Universal Smart Return | Returns from Amazon search to a supported field. |
-| Two-step | Return manually and press only the LeanKey microphone within 45 seconds. |
-
 ```sh
 adb disconnect "$tv"
 ```
@@ -210,7 +220,9 @@ Turn off ADB Debugging if enabled only for setup. Dictation works without the co
 
 ## Update
 
-Download the new signed APK as `VoiceInputBridge.apk` and [connect from Linux or Windows](#connect). In the same terminal, run only the following update commands. The `-r` flag keeps your API keys and settings.
+**Desktop installer.** Download the latest installer to the same folder. Keep the existing `VoiceInputBridge.local/` directory. Enable ADB Debugging, check the device address and choose **Update only**. Leave the key blank.
+
+**Manual update.** Download the new signed APK as `VoiceInputBridge.apk` and [connect from Linux or Windows](#connect). In the same terminal, run only the following update commands. The `-r` flag keeps your API keys and settings.
 
 ```sh
 adb -s "$tv" install -r VoiceInputBridge.apk
@@ -231,6 +243,6 @@ Reconnect if needed. Use the values saved in step 1 of [Install](#install). For 
 4. To undo new grants, change `pm grant` to `pm revoke` only for permissions added in step 3. Removing microphone or storage access can stop dictation.
 5. Optional removal with `adb uninstall com.vtstv.voiceinputbridge` deletes local keys and preferences. [Disconnect](#test-and-disconnect) when finished.
 
-[Setup and recovery](docs/setup.md) · [Privacy](docs/privacy.md) · [Build and test](docs/build.md)
+[Desktop installer](docs/installer.md) · [Setup and recovery](docs/setup.md) · [Privacy](docs/privacy.md) · [Build and test](docs/build.md)
 
 © Murr · [https://github.com/vtstv](https://github.com/vtstv)

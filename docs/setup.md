@@ -125,7 +125,7 @@ The app cannot identify the original field. Check the destination before pressin
 | HTTP 429 | Check the provider's rate and quota limits before retrying. |
 | Update signature mismatch | Use an APK signed with the original key. Uninstalling clears saved keys. |
 
-For a local diagnostic log, run `adb logcat -s VoiceInputBridge:I`. A successful service request shows `LeanKey service ready`, `HTTP 200` and `Service delivered result`. In Two-step mode, look for `Two-step result ready` after dictation and `Two-step result returned` after the second press. Confirm the text in the field as well.
+For a local diagnostic log, run `adb logcat -s VoiceInputBridge:I`. A successful service request shows `LeanKey service ready`, `HTTP 200` and `Service delivered result` in Automatic mode. For Smart Return, look for `Smart Return set text accepted`. In Two-step mode, look for `Two-step result ready` after dictation and `Two-step result returned` after the second press. Confirm the text in the field as well.
 
 ## Restore or uninstall
 

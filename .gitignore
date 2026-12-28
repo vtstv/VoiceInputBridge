@@ -14,6 +14,14 @@ local.properties
 *.dpapi
 **/recovery/*.json
 VoiceInputBridge.local/
+**/settings.json
+*.p8
+*.keystore.*
+*.p12.*
+*.jks.*
+*.dmp
+*.har
+*.pcap*
 .secrets/
 secrets/
 /release/

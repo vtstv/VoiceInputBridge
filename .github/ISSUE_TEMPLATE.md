@@ -8,4 +8,4 @@
 
 **Expected and actual result**
 
-Include an HTTP status code if available. Omit keys, transcripts, device identifiers and full logs.
+Include an HTTP status code if available. Omit keys, IP addresses, transcripts, device identifiers and full logs. Never attach VoiceInputBridge.local or settings.json.
