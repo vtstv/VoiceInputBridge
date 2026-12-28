@@ -1,0 +1,282 @@
+package com.vtstv.voiceinputbridge;
+
+import android.accessibilityservice.AccessibilityService;
+import android.content.Intent;
+import android.os.*;
+import android.util.Log;
+import android.view.accessibility.*;
+import android.widget.Toast;
+
+public final class SmartReturn extends AccessibilityService {
+  static final String PREF = "smartReturn";
+  private static final String FILM = "com.filmix.tv",
+      AMAZON = "com.amazon.tv.launcher",
+      SEARCH = AMAZON + ".deeplink.activity.DirectiveSearchResultsActivityDI";
+  private static SmartReturn service;
+  private final Handler timer = new Handler(Looper.getMainLooper());
+  private boolean active, search, back;
+  private long deadline, started, backAfter;
+  private String transcript, original;
+  private int budget;
+  private String origin;
+  private AccessibilityNodeInfo anchor;
+  private boolean retry;
+  private long retryUntil;
+
+  static String takeRetry() {
+    SmartReturn s = service;
+    if (s == null || !s.retry) return null;
+    String result = null;
+    AccessibilityNodeInfo root = s.getRootInActiveWindow();
+    try {
+      if (root != null
+          && s.origin.contentEquals(root.getPackageName())
+          && SystemClock.elapsedRealtime() < s.retryUntil) {
+        AccessibilityNodeInfo f = s.field(root);
+        if (f != null)
+          try {
+            if (f.isFocused() && s.matches(f) && s.original.equals(value(f))) result = s.transcript;
+          } finally {
+            f.recycle();
+          }
+      }
+    } finally {
+      if (root != null) root.recycle();
+      s.reset();
+    }
+    return result;
+  }
+
+  private boolean matches(AccessibilityNodeInfo f) {
+    return FILM.equals(origin)
+        || (anchor.equals(f)
+            && anchor.getWindowId() == f.getWindowId()
+            && java.util.Objects.equals(anchor.getViewIdResourceName(), f.getViewIdResourceName())
+            && android.text.TextUtils.equals(anchor.getClassName(), f.getClassName()));
+  }
+
+  static boolean connected() {
+    return service != null;
+  }
+
+  protected void onServiceConnected() {
+    service = this;
+    log("connected");
+  }
+
+  public boolean onUnbind(Intent i) {
+    reset();
+    if (service == this) service = null;
+    return super.onUnbind(i);
+  }
+
+  public void onInterrupt() {
+    reset();
+  }
+
+  private static void log(String s) {
+    Log.i("VoiceInputBridge", "Smart Return " + s);
+  }
+
+  private void reset() {
+    timer.removeCallbacksAndMessages(null);
+    active = search = back = false;
+    transcript = original = origin = null;
+    retry = false;
+    if (anchor != null) {
+      anchor.recycle();
+      anchor = null;
+    }
+  }
+
+  static void abort() {
+    if (service != null) service.reset();
+  }
+
+  private boolean target(AccessibilityNodeInfo n) {
+    return n != null
+        && origin.contentEquals(n.getPackageName())
+        && (!FILM.equals(origin)
+            || ("search-text-input".equals(n.getViewIdResourceName())
+                && "android.widget.EditText".contentEquals(n.getClassName())))
+        && FieldPolicy.safe(
+            n.getInputType(), n.isPassword(), n.getViewIdResourceName(), n.getHintText())
+        && n.isEditable()
+        && n.isEnabled()
+        && n.isVisibleToUser();
+  }
+
+  private AccessibilityNodeInfo find(AccessibilityNodeInfo n, int d) {
+    if (n == null || d > 40 || --budget < 0) return null;
+    if (target(n)) return n;
+    for (int i = 0; i < n.getChildCount() && budget > 0; i++) {
+      AccessibilityNodeInfo child = n.getChild(i);
+      if (child == null) continue;
+      AccessibilityNodeInfo result = find(child, d + 1);
+      if (child != result) child.recycle();
+      if (result != null) return result;
+    }
+    return null;
+  }
+
+  private AccessibilityNodeInfo field(AccessibilityNodeInfo root) {
+    AccessibilityNodeInfo f = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+    if (target(f)) return f;
+    if (f != null) f.recycle();
+    if (!FILM.equals(origin)) return null;
+    budget = 180;
+    return find(root, 0);
+  }
+
+  private static String value(AccessibilityNodeInfo f) {
+    return f.isShowingHintText() || f.getText() == null ? "" : f.getText().toString();
+  }
+
+  static boolean arm() {
+    abort();
+    return service != null && service.begin();
+  }
+
+  private boolean begin() {
+    AccessibilityNodeInfo root = getRootInActiveWindow();
+    if (root == null) {
+      log("no active window");
+      return false;
+    }
+    try {
+      origin = String.valueOf(root.getPackageName());
+      if (!FieldPolicy.allowed(origin)) {
+        log("unsupported window");
+        return false;
+      }
+      AccessibilityNodeInfo f = field(root);
+      if (f == null) {
+        log("field unavailable");
+        return false;
+      }
+      try {
+        if (!f.isFocused()) {
+          log("field unfocused");
+          return false;
+        }
+        original = value(f);
+        if (original.length() > 2048) {
+          reset();
+          return false;
+        }
+        anchor = AccessibilityNodeInfo.obtain(f);
+      } finally {
+        f.recycle();
+      }
+      active = true;
+      timer.postDelayed(this::reset, 65000);
+      log("armed");
+      return true;
+    } finally {
+      root.recycle();
+    }
+  }
+
+  public void onAccessibilityEvent(AccessibilityEvent e) {
+    if (!active || !AMAZON.contentEquals(e.getPackageName())) return;
+    if (SEARCH.contentEquals(e.getClassName())) {
+      if (!search) backAfter = SystemClock.elapsedRealtime() + 550L;
+      search = true;
+      log("search detected");
+    } else if (String.valueOf(e.getClassName()).startsWith(AMAZON + ".")) {
+      search = false;
+      log("other launcher window");
+    }
+  }
+
+  static void complete(String text) {
+    SmartReturn s = service;
+    if (s == null || !s.active) return;
+    s.transcript = text;
+    s.started = SystemClock.elapsedRealtime();
+    s.deadline = s.started + 10000;
+    s.timer.postDelayed(s::attempt, 300);
+  }
+
+  private void fail() {
+    reset();
+    log("stopped");
+    Toast.makeText(this, "Smart Return stopped. Check the field and try again.", Toast.LENGTH_LONG)
+        .show();
+  }
+
+  private void offerRetry() {
+    active = false;
+    retry = true;
+    timer.removeCallbacksAndMessages(null);
+    retryUntil = SystemClock.elapsedRealtime() + PendingText.TTL_MS;
+    timer.postDelayed(this::reset, PendingText.TTL_MS);
+    Toast.makeText(
+            this, "Tap the LeanKey mic in the same field within 45 seconds.", Toast.LENGTH_LONG)
+        .show();
+  }
+
+  private void attempt() {
+    long now = SystemClock.elapsedRealtime();
+    if (now >= deadline) {
+      fail();
+      return;
+    }
+    AccessibilityNodeInfo root = getRootInActiveWindow();
+    if (root != null)
+      try {
+        String pkg = String.valueOf(root.getPackageName());
+        if (AMAZON.equals(pkg) && search && !back && now >= backAfter) {
+          back = true;
+          log("requesting Back");
+          if (!performGlobalAction(GLOBAL_ACTION_BACK)) {
+            fail();
+            return;
+          }
+        } else if (origin.equals(pkg) && (back || now - started >= 3000)) {
+          AccessibilityNodeInfo f = field(root);
+          if (f != null)
+            try {
+              if (!matches(f) || !original.equals(value(f))) {
+                log("field changed");
+                fail();
+                return;
+              }
+              Bundle args = new Bundle();
+              String replacement =
+                  FieldPolicy.replace(
+                      original,
+                      transcript,
+                      anchor.getTextSelectionStart(),
+                      anchor.getTextSelectionEnd(),
+                      FILM.equals(origin));
+              if (replacement == null) {
+                offerRetry();
+                return;
+              }
+              args.putCharSequence(
+                  AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, replacement);
+              if (f.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
+                log("set text accepted");
+                reset();
+                return;
+              }
+              log("set text rejected");
+              offerRetry();
+              return;
+            } finally {
+              f.recycle();
+            }
+        } else if (!origin.equals(pkg)
+            && !AMAZON.equals(pkg)
+            && !"com.amazon.vizzini".equals(pkg)
+            && !"org.liskovsoft.androidtv.rukeyboard".equals(pkg)) {
+          fail();
+          return;
+        }
+      } finally {
+        root.recycle();
+      }
+    timer.postDelayed(this::attempt, 350);
+  }
+}

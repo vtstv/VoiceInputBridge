@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  package="com.vtstv.voiceinputbridge"
+  android:versionCode="12"
+  android:versionName="1.7.2">
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-sdk
+    android:minSdkVersion="30"
+    android:targetSdkVersion="30" />
+  <uses-permission
+    android:name="android.permission.RECORD_AUDIO" />
+  <uses-permission
+    android:name="android.permission.INTERNET" />
+  <uses-feature
+    android:name="android.hardware.microphone"
+    android:required="false" />
+  <uses-feature
+    android:name="android.hardware.touchscreen"
+    android:required="false" />
+  <uses-feature
+    android:name="android.software.leanback"
+    android:required="false" />
+  <queries>
+    <package
+      android:name="org.liskovsoft.androidtv.rukeyboard" />
+  </queries>
+  <application
+    android:allowBackup="false"
+    android:usesCleartextTraffic="false"
+    android:label="VoiceInputBridge"
+    android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
+    android:icon="@drawable/icon"
+    android:banner="@drawable/banner">
+    <activity
+      android:name=".Home"
+      android:exported="true"
+      android:banner="@drawable/banner"
+      android:icon="@drawable/icon">
+      <intent-filter>
+        <action
+          android:name="android.intent.action.MAIN" />
+        <category
+          android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <intent-filter>
+        <action
+          android:name="android.intent.action.MAIN" />
+        <category
+          android:name="android.intent.category.LEANBACK_LAUNCHER" />
+      </intent-filter>
+    </activity>
+    <activity
+      android:name=".Listen"
+      android:exported="true"
+      android:excludeFromRecents="true"
+      android:theme="@android:style/Theme.Material.Dialog.NoActionBar">
+      <intent-filter>
+        <action
+          android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        <category
+          android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+    </activity>
+    <service
+      android:name=".Dictation"
+      android:foregroundServiceType="microphone"
+      android:exported="true"
+      android:permission="android.permission.RECORD_AUDIO">
+      <intent-filter>
+        <action
+          android:name="android.speech.RecognitionService" />
+      </intent-filter>
+    </service>
+    <service android:name=".SmartReturn" android:label="VoiceInputBridge Smart Return"
+ android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+ <intent-filter>
+   <action android:name="android.accessibilityservice.AccessibilityService" />
+ </intent-filter>
+ <meta-data android:name="android.accessibilityservice" android:resource="@xml/smart_return" />
+</service>
+  </application>
+</manifest>

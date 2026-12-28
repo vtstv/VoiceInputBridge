@@ -1,0 +1,24 @@
+# Privacy and data flow
+
+**Desktop setup** sends commands through ADB to the TV you select. Use a trusted computer and network. The optional key transfer uses a short-lived, in-memory RSA key pair on the TV. Compare the public key fingerprint shown on both devices before sending. The installer uses RSA-OAEP with SHA-256 over a temporary ADB forward. It does not write the provider key to disk, logs, the clipboard or command arguments. If you pasted a key, clear your own clipboard. The app asks before saving or replacing a key in its encrypted vault. Leaving the pairing screen cancels the session. Pairing expires after two minutes.
+
+**Universal Smart Return** uses optional accessibility access. The service stays connected independently of the five-minute dictation timer. Window events are filtered to Amazon Launcher, Alexa and Filmix. On a LeanKey request it can inspect the active field in other apps too. The original field, selection and text are held in memory during the operation and any offered 45-second retry. The service can send Back once and edit the matching field. Screen contents are not uploaded or logged. Password and sensitive-field detection depends on app metadata. Avoid private information. [Disable access](setup.md#accessibility-with-adb) when no longer needed.
+
+**Automatic dictation** starts when LeanKey calls the selected recognition service. The service checks the caller UID against the installed LeanKey package. A valid recording goes to one provider without a review step.
+
+**Two-step** keeps one transcript in app memory for up to 45 seconds for the next LeanKey request. It is never copied to the clipboard. The next request may be from a different field or app. Changing insertion mode clears the pending text.
+
+**Test voice** sends audio after you select Start and finish speaking. **Use text** confirms the transcript after upload. Cancelling after upload cannot recall the request.
+
+| Provider | Model | Destination |
+| --- | --- | --- |
+| GroqCloud | `whisper-large-v3-turbo` | `api.groq.com` |
+| Gemini | `gemini-3.1-flash-lite` | `generativelanguage.googleapis.com` |
+
+- Capture waits up to 20 seconds for input and accepts up to 12 seconds of 16 kHz mono audio. A 700 ms gap in incoming samples ends capture.
+- VoiceInputBridge keeps audio in memory, sends it over HTTPS and does not save audio files or a transcript history. The receiving app and keyboard control inserted text.
+- The selected provider receives the audio and the selected language hint or an automatic detection request. There is no automatic failover. Alexa may process the same button press independently.
+- Keys are encrypted with Android Keystore and stored in app-private preferences. Select a provider and **Remove key** to forget its local key. Revoke exposed keys with the provider.
+- App logs contain status events and HTTP codes. Do not share full device logs, API keys or personal recordings in issues.
+
+Review [Groq data controls](https://console.groq.com/docs/your-data) and [Gemini API terms](https://ai.google.dev/gemini-api/terms) before use.

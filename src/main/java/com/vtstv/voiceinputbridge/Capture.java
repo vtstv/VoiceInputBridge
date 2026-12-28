@@ -1,0 +1,57 @@
+package com.vtstv.voiceinputbridge;
+
+import android.media.*;
+import android.os.SystemClock;
+
+final class Capture {
+  volatile boolean closed, finishAudio;
+
+  byte[] read(Runnable started) {
+    byte[] audio = new byte[32000 * 12];
+    int n = 0, peak = 0;
+    try {
+      AudioRecord rec =
+          new AudioRecord(
+              MediaRecorder.AudioSource.VOICE_RECOGNITION,
+              16000,
+              AudioFormat.CHANNEL_IN_MONO,
+              AudioFormat.ENCODING_PCM_16BIT,
+              Math.max(16384, AudioRecord.getMinBufferSize(16000, 16, 2)));
+      try {
+        if (closed) return null;
+        rec.startRecording();
+        if (rec.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING)
+          throw new IllegalStateException();
+        long start = SystemClock.elapsedRealtime(), last = start;
+        android.util.Log.i("VoiceInputBridge", "Waiting for remote");
+        while (!closed && !finishAudio && n < audio.length) {
+          long now = SystemClock.elapsedRealtime();
+          if ((n == 0 && now - start > 20000) || now - start > 33000 || (n > 0 && now - last > 700))
+            break;
+          int count =
+              rec.read(audio, n, Math.min(3200, audio.length - n), AudioRecord.READ_NON_BLOCKING);
+          if (count < 0) throw new IllegalStateException();
+          if (count > 0) {
+            if (n == 0) started.run();
+            last = now;
+            for (int i = n; i < n + count - 1; i += 2)
+              peak =
+                  Math.max(peak, Math.abs((int) (short) ((audio[i] & 255) | (audio[i + 1] << 8))));
+            n += count;
+          }
+          SystemClock.sleep(15);
+        }
+      } finally {
+        rec.release();
+      }
+    } catch (Exception e) {
+      throw new IllegalStateException("Microphone unavailable. Close other recording apps.");
+    }
+    if (closed) return null;
+    if (n < 10000 || peak < 45) {
+      throw new IllegalStateException(
+          "No clear audio. Hold Alexa while speaking for at least one second.");
+    }
+    return Cloud.wav(audio, n);
+  }
+}

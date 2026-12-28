@@ -1,0 +1,53 @@
+package com.vtstv.voiceinputbridge;
+
+import java.util.Locale;
+
+final class FieldPolicy {
+  static boolean allowed(String pkg) {
+    return !pkg.isEmpty()
+        && !pkg.equals("null")
+        && !pkg.equals("android")
+        && !pkg.equals("com.android.systemui")
+        && !pkg.equals("com.amazon.tv.launcher")
+        && !pkg.equals("com.amazon.vizzini")
+        && !pkg.equals("org.liskovsoft.androidtv.rukeyboard");
+  }
+
+  static boolean safe(int type, boolean password, String id, CharSequence hint) {
+    int variant = type & 0xff0;
+    // Unknown type is common in WebView. Reject known non-text and private input types.
+    if (password
+        || (type != 0 && (type & 15) != 1)
+        || variant == 0x80
+        || variant == 0x90
+        || variant == 0xe0
+        || variant == 0x20
+        || variant == 0xd0) return false;
+    String label = (id + " " + hint).toLowerCase(Locale.ROOT);
+    for (String term :
+        new String[] {
+          "password",
+          "passcode",
+          "passwd",
+          "pin",
+          "otp",
+          "cvv",
+          "cvc",
+          "card_number",
+          "creditcard",
+          "api key",
+          "api_key",
+          "secret",
+          "verification",
+          "пароль",
+          "код подтверждения"
+        }) if (label.contains(term)) return false;
+    return true;
+  }
+
+  static String replace(String old, String phrase, int start, int end, boolean filmix) {
+    if (filmix || old.isEmpty()) return phrase;
+    if (start < 0 || end < start || end > old.length()) return null;
+    return old.substring(0, start) + phrase + old.substring(end);
+  }
+}
