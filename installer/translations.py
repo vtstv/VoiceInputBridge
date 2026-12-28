@@ -1,10 +1,32 @@
 # © Murr · https://github.com/vtstv
 """Desktop UI language. Keep device identifiers and task values untranslated."""
-import os
-from pathlib import Path
+import local_state
 
 LANGUAGES = {"English": "en", "Русский": "ru", "Deutsch": "de"}
 MESSAGES = {
+    'Close without saving?': ('Закрыть без сохранения?', 'Ohne Speichern schließen?'),
+    'Find Fire TV': ('Найти Fire TV', 'Fire TV suchen'),
+    'Searching the local network…': ('Поиск в локальной сети…', 'Lokales Netzwerk wird durchsucht…'),
+    'No devices replied. Check the network or enter the IP address manually.': (
+        'Нет ответов. Проверьте сеть или введите IP-адрес вручную.',
+        'Keine Antwort. Prüfen Sie das Netzwerk oder geben Sie die IP-Adresse ein.'),
+    'Select your device. DIAL candidates may be other TVs.': (
+        'Выберите приставку. Среди устройств DIAL могут быть другие телевизоры.',
+        'Gerät auswählen. DIAL-Geräte können andere Fernseher sein.'),
+    'Cancel': ('Отмена', 'Abbrechen'),
+    'New API key': ('Новый ключ API', 'Neuer API-Schlüssel'),
+    'Choose the provider and enter a new key. No APK or permission changes are needed.': (
+        'Выберите провайдера и введите новый ключ. APK и изменение разрешений не нужны.',
+        'Anbieter auswählen und neuen Schlüssel eingeben. Keine APK oder Berechtigungsänderungen erforderlich.'),
+    'Save a new {provider} key on {model}? Confirm the code and replacement on the TV.': (
+        'Сохранить новый ключ {provider} на {model}? Подтвердите код и замену на приставке.',
+        'Neuen Schlüssel für {provider} auf {model} speichern? Code und Austausch am Fire TV bestätigen.'),
+    '{provider} key saved on Fire TV. Test voice recognition on the TV.': (
+        'Ключ {provider} сохранён на Fire TV. Проверьте распознавание на приставке.',
+        'Schlüssel für {provider} auf dem Fire TV gespeichert. Testen Sie die Spracherkennung.'),
+    'Cannot save settings next to the installer. Move it to a writable folder.': (
+        'Не удалось сохранить настройки рядом с установщиком. Переместите его в доступную для записи папку.',
+        'Einstellungen nicht speicherbar. Verschieben Sie das Programm in einen beschreibbaren Ordner.'),
     'Language': (
         'Язык',
         'Sprache'),
@@ -35,9 +57,9 @@ MESSAGES = {
     'Update only': (
         'Только обновить',
         'Nur aktualisieren'),
-    'Send API key only': (
-        'Только передать ключ API',
-        'Nur API-Schlüssel übertragen'),
+    'Update API key': (
+        'Обновить ключ API',
+        'API-Schlüssel aktualisieren'),
     'Uninstall': (
         'Удалить',
         'Deinstallieren'),
@@ -356,8 +378,7 @@ MESSAGES = {
 }
 
 def preference_path():
-    root = os.getenv("LOCALAPPDATA") if os.name == "nt" else os.getenv("XDG_CONFIG_HOME")
-    return (Path(root) if root else Path.home() / ".config") / "VoiceInputBridge" / "language"
+    return local_state.DATA / "language"
 
 
 def load_language():

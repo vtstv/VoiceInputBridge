@@ -2,6 +2,7 @@
 """No device required. Exercise recovery across separate wizard sessions."""
 from pathlib import Path
 import tempfile
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -64,7 +65,7 @@ class RemovalTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        env = patch.dict("os.environ", LOCALAPPDATA=tmp.name, XDG_STATE_HOME=tmp.name)
+        env = patch("local_state.DATA", Path(tmp.name))
         env.start()
         self.addCleanup(env.stop)
         self.tv = TV()

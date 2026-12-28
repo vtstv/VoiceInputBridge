@@ -2,7 +2,7 @@
 
 **Local recovery** stores the prior keyboard and service selections, change flags, names of newly granted LeanKey permissions and hashed installation markers. A hash of the Android identifier selects the file for each TV. The record contains no API keys, raw TV identifier, network address, transcripts or recordings. Keep the [recovery directory](installer.md#uninstall-and-recovery) private. It stays on the computer after setup so the wizard can undo changes after a restart.
 
-**Interface language** is saved independently on the computer and Fire TV. The [installer preference](installer.md#language) stores only a language code.
+**Desktop preferences** include the last TV IP, selected task, provider, Smart Return choice, valid file paths and language. These stay in [VoiceInputBridge.local](installer.md#discovery-and-local-settings) beside the installer. Do not distribute this folder. Discovery uses local multicast and keeps its candidate list in memory.
 
 **Desktop setup** sends commands through ADB to the TV you select. Use a trusted computer and network. The optional key transfer uses a short-lived, in-memory RSA key pair on the TV. Compare the public key fingerprint shown on both devices before sending. The installer uses RSA-OAEP with SHA-256 over a temporary ADB forward. It does not write the provider key to disk, logs, the clipboard or command arguments. If you pasted a key, clear your own clipboard. The app asks before saving or replacing a key in its encrypted vault. Leaving the pairing screen cancels the session. Pairing expires after two minutes.
 

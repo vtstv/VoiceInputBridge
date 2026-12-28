@@ -12,14 +12,20 @@ Both apps start in English. Choose **English**, **Русский** or **Deutsch*
 
 No terminal required. Use the Linux or Windows installer from the release files. It includes the signed VoiceInputBridge APK. Use the [manual steps](#before-you-start) if you prefer ADB commands.
 
-1. Connect the computer and Fire TV to the same trusted network. On Fire TV, enable **My Fire TV → Developer Options → ADB Debugging**. Find the IP address under **About → Network**.
+1. Connect the computer and Fire TV to the same trusted network. On Fire TV, enable **My Fire TV → Developer Options → ADB Debugging**.
 2. Open **VoiceInputBridge-Setup-Linux** on Linux or **VoiceInputBridge-Setup-Windows.exe** on Windows. On Linux, allow execution in the file properties first. If ADB is missing, click **Get Platform Tools**, extract the archive and browse to `adb` or `adb.exe`.
-3. Enter the TV address. If LeanKey is missing, click **Get LeanKey** and select its APK. Use **Install and configure** for initial setup. Select **Smart Return** only if you want to grant screen and navigation access.
+3. Click **Find Fire TV** and select your device. If discovery fails, enter the address from **About → Network**. If LeanKey is missing, click **Get LeanKey** and select its APK. Use **Install and configure** for initial setup. Select **Smart Return** only if you want to grant screen and navigation access.
 4. Choose [GroqCloud](https://console.groq.com/keys) or [Gemini](https://aistudio.google.com/apikey). Enter the key in the masked field or leave it blank to set it on TV later. Click **Continue**. Approve debugging on the TV and confirm the device on your computer.
 5. For key transfer, compare the pairing codes. Only accept matching codes, then select **Save key** on Fire TV. Cancel to leave the existing key unchanged. No API key belongs in a command, issue or log.
 6. On the TV, choose **Model** and **Dictation language**. If you enabled Smart Return, choose **Insertion → Universal Smart Return**. [Test dictation](#test-and-disconnect) and turn off ADB Debugging.
 
-Use **Update only** to keep the current service settings or **Send API key only** to change credentials. **Restore settings** restores the last keyboard, recognition and accessibility selections during the current session. Installed apps, permissions and saved keys remain. [Installer details](docs/installer.md)
+Use **Update only** to keep the current service settings or **Update API key** to change credentials. **Restore settings** restores the last keyboard, recognition and accessibility selections during the current session. Installed apps, permissions and saved keys remain. [Installer details](docs/installer.md)
+
+### Update an API key
+
+Choose **Task → Update API key**. Check the saved address or click **Find Fire TV**. Select the provider, enter the new key and click **Update API key**. Check the model, address and matching codes. Select **Save key** on Fire TV to confirm or **Cancel** to keep the current key. This action requires no APK and leaves permissions and services unchanged.
+
+Keep the installer in a writable folder. Its private `VoiceInputBridge.local/` folder holds the last IP address, wizard preferences and recovery records. Keep it when updating the installer. Never share it. The wizard does not save API keys.
 
 ## Dictation models
 
@@ -32,7 +38,7 @@ Opening settings or selecting a provider loads its catalog when missing or older
 
 ## Uninstall
 
-1. Open the installer from the same computer and user account used for setup. Enable ADB Debugging on Fire TV and enter its IP address. No APK or API key is required.
+1. Open the installer beside its original `VoiceInputBridge.local/` folder. Enable ADB Debugging on Fire TV and check the saved address or click **Find Fire TV**. No APK or API key is required.
 2. Select **Uninstall → Review removal**. Check the TV model and the recovery information. Cancel to leave the device unchanged.
 3. Confirm removal of VoiceInputBridge and its local keys. If the wizard installed LeanKey, it asks separately before deleting that keyboard and its data. Choose **No** to keep it.
 4. Check the active keyboard and services on TV. Turn off ADB Debugging if it was enabled only for setup.

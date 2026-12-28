@@ -4,7 +4,23 @@ The packaged wizard runs on Linux x86-64 or Windows x64. The Linux build targets
 
 ## Language
 
-Use the menu at the top right to switch between English, Russian and German. The wizard remembers only the language code in `$XDG_CONFIG_HOME/VoiceInputBridge/language` (default `~/.config/VoiceInputBridge/language`) on Linux or `%LOCALAPPDATA%\VoiceInputBridge\language` on Windows. The Fire TV app has its own language selector. System file dialogs may follow the operating system language.
+Use the menu at the top right to switch between English, Russian and German. The Fire TV app has its own language selector. System file dialogs may follow the operating system language.
+
+## Discovery and local settings
+
+**Find Fire TV** sends local SSDP and mDNS requests on IPv4 interfaces. A single Fire TV match fills the address. Choose from the list for multiple replies or generic DIAL devices. Other TVs can also advertise DIAL. Always check the model, address and pairing code. Discovery does not open ADB connections. If multicast is blocked, enter the address from **About → Network**.
+
+Use a trusted, writable directory. Both Linux and Windows store wizard data in `VoiceInputBridge.local/` next to the executable or source launcher. The working directory does not affect the location.
+
+- `settings.json` remembers the last private IP, task, provider, Smart Return choice and valid file paths. Check the ADB path before continuing.
+- `language` stores the interface language code.
+- `recovery/` contains device-specific rollback records. Keep this directory private and preserve it when replacing the installer.
+
+Delete `settings.json` and `language` to reset preferences while retaining recovery. API keys are never stored in this folder. ADB manages its own computer authorization separately.
+
+## Update API key
+
+Select **Update API key**, choose GroqCloud or Gemini, enter the replacement and confirm matching codes. Select **Save key** on Fire TV. The app activates the provider and refreshes its model list. Check the result using **Test voice**. Saving on the TV does not revoke the previous key at the provider.
 
 ## Run from source
 
@@ -23,12 +39,7 @@ The packaged installers are separate desktop binaries. The APK signature covers 
 
 ## Uninstall and recovery
 
-**Install and configure** saves a local record for the primary TV profile. Repeating setup on the same installation retains the original selections. **Update only** and **Send API key only** leave the record alone.
-
-| System | Recovery directory |
-| --- | --- |
-| Linux | `$XDG_STATE_HOME/VoiceInputBridge/recovery` or `~/.local/state/VoiceInputBridge/recovery` |
-| Windows | `%LOCALAPPDATA%\VoiceInputBridge\recovery` |
+**Install and configure** saves a local record for the primary TV profile. Repeating setup on the same installation retains the original selections. **Update only** and **Update API key** leave the record alone.
 
 **Restore settings** is a quick, current-session undo for service and keyboard selection. **Uninstall** works after restarting the installer. It deletes VoiceInputBridge for the primary user, including preferences and stored API keys. The operation does not downgrade an older copy or recover overwritten credentials. Previously installed keyboards are kept. Deleting a wizard-installed LeanKey requires a separate confirmation.
 
@@ -40,6 +51,6 @@ If removal is interrupted, reconnect and retry. A matching recovery record is de
 
 - **Connection failed** — check ADB Debugging, the IP address and any pending TV prompt. Close other pending setup windows.
 - **Codes differ** — cancel on both devices. Verify the TV and network before retrying.
-- **Key not confirmed** — check the provider status on TV. Choose **Send API key only** to retry with a compatible APK.
+- **Key not confirmed** — check the provider status on TV. Choose **Update API key** to retry with a compatible APK.
 - **Unexpected service** — use **Restore settings** before closing the wizard. Changes to selections are recorded in memory. Apps, runtime permissions and keys are retained. The installer refuses to overwrite a setting another app changed after setup.
 - **Permission denied** — verify the installed LeanKey package and [permission requirements](setup.md#leankey-permissions). Use [manual recovery](setup.md#restore-or-uninstall) after closing the wizard.

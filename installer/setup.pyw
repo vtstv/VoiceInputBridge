@@ -1,5 +1,5 @@
 # © Murr · https://github.com/vtstv
-"""VoiceInputBridge setup for Linux and Windows. No saved form data."""
+"""VoiceInputBridge setup for Linux and Windows. Portable settings exclude API keys."""
 import os
 import queue
 import re
@@ -9,6 +9,8 @@ import threading
 import tkinter as tk
 import webbrowser
 from pathlib import Path
+import local_state
+from discovery import discover
 import translations
 from translations import tr
 from tkinter import filedialog, ttk
@@ -78,6 +80,16 @@ class Setup:
         self.provider = tk.StringVar(value="GroqCloud")
         self.action = tk.StringVar(value="Install and configure")
         self.note = tk.StringVar(value=self.initial)
+        saved = local_state.read()
+        for name in ("ip", "provider", "smart"):
+            if name in saved:
+                getattr(self, name).set(saved[name])
+        for name in ("adb", "app", "lean"):
+            if name == "app" and self.bundled:
+                continue
+            if name in saved and Path(saved[name]).is_file():
+                getattr(self, name).set(saved[name])
+        self.action.set(saved.get("task", local_state.TASKS[0]))
         self.fields = []
 
         def label(row, text):
@@ -111,8 +123,12 @@ class Setup:
                 menu.configure(textvariable="")
                 menu.bind("<<ComboboxSelected>>", lambda _: self.action.set(values[menu.current()]))
 
-        field(0, "Fire TV IP address", self.ip).focus_set()
-        choice(1, "Task", self.action, ["Install and configure", "Update only", "Send API key only", "Uninstall"])
+        ip = field(0, "Fire TV IP address", self.ip)
+        ip.grid_configure(columnspan=1)
+        ip.focus_set()
+        self.find = ttk.Button(box, text="Find Fire TV", command=self.search)
+        self.find.grid(row=0, column=2, padx=(8, 0), sticky="ew")
+        choice(1, "Task", self.action, local_state.TASKS)
         field(2, "ADB executable", self.adb, True)
         field(3, "VoiceInputBridge APK", self.app, True)
         field(4, "LeanKey if missing", self.lean, True)
@@ -133,6 +149,8 @@ class Setup:
         self.undo.grid(row=10, column=0, sticky="w")
         self.go = ttk.Button(box, text="Continue", style="Main.TButton", command=self.start)
         self.go.grid(row=10, column=1, columnspan=2, sticky="ew", padx=(8, 0))
+        self.key_label = box.grid_slaves(row=7, column=0)[0]
+        self.install_options = [widget for row in (3, 4, 5, 8) for widget in box.grid_slaves(row=row)]
         self.action.trace_add("write", self.select_task)
         self.enable()
         window.after(70, self.poll)
@@ -149,6 +167,65 @@ class Setup:
 
         self.capture_labels(window)
         self.localize()
+
+    def save_profile(self):
+        try:
+            local_state.save(dict(ip=self.ip.get().strip(), provider=self.provider.get(),
+                                  adb=self.adb.get(), app="" if self.bundled else self.app.get(),
+                                  lean=self.lean.get(), smart=self.smart.get(), task=self.action.get()))
+            return True
+        except OSError:
+            self.note.set(tr("Cannot save settings next to the installer. Move it to a writable folder."))
+            return False
+
+    def search(self):
+        if self.busy:
+            return
+        self.busy = True
+        self.enable()
+        self.note.set(tr("Searching the local network…"))
+
+        def worker():
+            try:
+                devices = discover()
+            except (OSError, ValueError):
+                devices = []
+            self.events.put(("devices", devices))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def show_devices(self, devices):
+        self.busy = False
+        self.enable()
+        if not devices:
+            self.note.set(tr("No devices replied. Check the network or enter the IP address manually."))
+            return
+        if len(devices) == 1 and devices[0][1] == "Fire TV":
+            self.ip.set(devices[0][0])
+        else:
+            dialog = tk.Toplevel(self.window)
+            dialog.title(tr("Find Fire TV"))
+            dialog.transient(self.window)
+            frame = ttk.Frame(dialog, padding=16)
+            frame.pack()
+            ttk.Label(frame, text=tr("Select your device. DIAL candidates may be other TVs.")).pack()
+            items = ttk.Combobox(frame, state="readonly", width=42,
+                                 values=[f"{label}    {addr}" for addr, label in devices])
+            items.current(0)
+            items.pack(pady=12)
+
+            def select_device():
+                self.ip.set(devices[items.current()][0])
+                dialog.destroy()
+
+            ttk.Button(frame, text=tr("Continue"), command=select_device).pack(side="right")
+            ttk.Button(frame, text=tr("Cancel"), command=dialog.destroy).pack(side="left")
+            dialog.bind("<Escape>", lambda _: dialog.destroy())
+            dialog.grab_set()
+            items.focus_set()
+            self.window.wait_window(dialog)
+        self.select_task()
+        self.save_profile()
 
     def capture_labels(self, parent):
         for widget in parent.winfo_children():
@@ -180,17 +257,29 @@ class Setup:
         self.note.set({
             "Uninstall": tr("Review removal before confirming. The app and its saved keys will be deleted. No APK is needed."),
             "Update only": tr("Keep your keys, keyboard and service settings."),
-            "Send API key only": tr("Enter a key and compare the pairing codes before saving on TV."),
+            "Update API key": tr("Choose the provider and enter a new key. No APK or permission changes are needed."),
             "Install and configure": tr("Choose trusted APKs. A recovery record will be saved on this computer."),
         }[self.action.get()])
 
     def enable(self):
-        for item in self.fields + [self.go, self.locale]:
+        for item in self.fields + [self.go, self.locale, self.find]:
             item.state(["disabled" if self.busy else "!disabled"])
         self.undo.state(["!disabled" if self.previous and self.previous.undo and not self.busy
                          else "disabled"])
         removing = self.action.get() == "Uninstall"
-        self.go.configure(text=tr("Review removal") if removing else tr("Continue"))
+        key_only = self.action.get() == "Update API key"
+        self.key_label.configure(text=tr("New API key") if key_only else tr("API key (optional)"))
+        for widget in self.install_options:
+            if key_only:
+                widget.grid_remove()
+            else:
+                widget.grid()
+        self.go.configure(text=tr("Review removal") if removing else
+                          tr("Update API key") if key_only else tr("Continue"))
+        if key_only:
+            self.undo.grid_remove()
+        else:
+            self.undo.grid()
         if self.bundled:
             for item in self.fields[4:6]:
                 item.state(["disabled"])
@@ -199,6 +288,7 @@ class Setup:
             for item in self.fields[4:]:
                 item.state(["disabled"])
         if self.action.get() == "Update only":
+            self.key.set("")
             self.key_entry.state(["disabled"])
         if self.action.get() != "Install and configure":
             self.smart_button.state(["disabled"])
@@ -206,6 +296,9 @@ class Setup:
     def exit(self):
         if not self.busy:
             self.key.set("")
+            if not self.save_profile():
+                if not self.ask("VoiceInputBridge", self.note.get() + "\n\n" + tr("Close without saving?")):
+                    return
             self.window.destroy()
         else:
             self.note.set(tr("Wait for the current step to finish before closing."))
@@ -213,7 +306,9 @@ class Setup:
     def poll(self):
         while not self.events.empty():
             kind, value = self.events.get()
-            if kind == "confirm":
+            if kind == "devices":
+                self.show_devices(value)
+            elif kind == "confirm":
                 question, answer = value
                 answer.put(self.ask("VoiceInputBridge", question))
             else:
@@ -249,7 +344,7 @@ class Setup:
                 return
         task = "Restore" if restore else self.action.get()
         key = "" if task in ("Restore", "Update only", "Uninstall") else self.key.get().strip()
-        if task == "Send API key only" and not key:
+        if task == "Update API key" and not key:
             self.note.set(tr("Enter an API key first."))
             return
         if key and (not re.fullmatch(r"[!-~]{12,256}", key)
@@ -262,6 +357,8 @@ class Setup:
             except ImportError:
                 self.note.set(tr("Key transfer requires Python cryptography. You can enter the key on TV instead."))
                 return
+        if not restore and not self.save_profile():
+            return
         self.key.set("")
         self.busy = True
         self.enable()
@@ -311,6 +408,7 @@ class Setup:
         try:
             self.status(tr("Connecting… Approve the debugging prompt on Fire TV."))
             model = device.connect()
+            model = f"{model} ({device.serial.split(':')[0]})"
             if task == "Uninstall":
                 self.status(tr("Checking the TV and local setup record…"))
                 result = uninstall(device, model, self.confirm)
@@ -328,6 +426,9 @@ class Setup:
             if not setup and not device.installed(APP):
                 raise SetupError(tr("Install VoiceInputBridge first."))
             details = tr("{task} on {model}?").format(task=tr(task), model=model)
+            if task == "Update API key":
+                details = tr("Save a new {provider} key on {model}? Confirm the code and replacement on the TV.").format(
+                    provider=provider, model=model)
             if setup:
                 details += (tr("\n\nSelect LeanKey and VoiceInputBridge as defaults. Grant microphone "
                             "and requested LeanKey storage access. Use only trusted APKs."))
@@ -369,6 +470,10 @@ class Setup:
                     self.status)
             else:
                 device.shell("am", "start", "-n", APP + "/.Home")
+            if task == "Update API key":
+                result = tr("{provider} key saved on Fire TV. Test voice recognition on the TV.").format(
+                    provider=provider)
+                return
             result = tr("Done. ")
             if setup and not key:
                 result += tr("Save your API key on the TV if needed. ")

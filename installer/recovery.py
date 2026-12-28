@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 from translations import tr
+import local_state
 import re
 import tempfile
 
@@ -25,9 +26,7 @@ def record_path(tv):
     if not re.fullmatch(r"[a-fA-F0-9]{8,32}", identity):
         raise SetupError(tr("Cannot identify this TV safely. Check ADB authorization."))
     digest = hashlib.sha256((APP + ":" + identity).encode()).hexdigest()
-    base = os.getenv("LOCALAPPDATA") if os.name == "nt" else os.getenv("XDG_STATE_HOME")
-    directory = Path(base) if base else Path.home() / ".local" / "state"
-    return directory / "VoiceInputBridge" / "recovery" / (digest + ".json")
+    return local_state.DATA / "recovery" / (digest + ".json")
 
 
 def installation(tv, package):
