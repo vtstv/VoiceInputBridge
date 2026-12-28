@@ -9,6 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 if ($Release) {
+    . "$PSScriptRoot/release-history.ps1"
     if ($env:OS -ne 'Windows_NT' -or $KeyStore -or $KeyAlias) { throw 'Use -Release on Windows without custom key parameters.' }
     $secrets = Join-Path (Split-Path $PSScriptRoot) '.secrets/VoiceInputBridge'
     $KeyStore = Join-Path $secrets 'release.p12'
@@ -38,19 +39,6 @@ function Invoke-BuildTool([string]$Tool, [string[]]$Arguments) {
 function Invoke-AndroidBuild {
     param([string]$work)
     New-Item -ItemType Directory -Path "$work/classes","$work/test" | Out-Null
-    $src = (Get-ChildItem src/main/java -Recurse -Filter *.java).FullName
-    $tests = (Get-ChildItem src/test/java -Recurse -Filter *.java).FullName
-    $flags = @('-encoding','UTF-8','--release','8','-classpath')
-    Invoke-BuildTool javac ($flags + @($android,'-d',"$work/classes") + $src)
-    Invoke-BuildTool javac ($flags + @("$work/classes;$android",'-d',"$work/test") + $tests)
-    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.WavTest')
-    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.LanguageTest')
-    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.ModelsTest')
-    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.PendingTextTest')
-    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.FieldPolicyTest')
-
-    $classes = (Get-ChildItem "$work/classes" -Recurse -Filter *.class).FullName
-    Invoke-BuildTool "$tools/d8.bat" (@('--min-api','30','--lib',$android,'--output',$work) + $classes)
     # Generate the TV launcher tile from the application label.
     Add-Type -AssemblyName System.Drawing
     $label = ([xml](Get-Content src/main/AndroidManifest.xml -Raw)).manifest.application.GetAttribute('label','http://schemas.android.com/apk/res/android')
@@ -81,7 +69,21 @@ function Invoke-AndroidBuild {
         $tile.Dispose()
     }
     Invoke-BuildTool "$tools/aapt2.exe" @('compile','--dir',"$work/res",'-o',"$work/res.zip")
-    Invoke-BuildTool "$tools/aapt2.exe" @('link','-I',$android,'--manifest','src/main/AndroidManifest.xml','-o',"$work/base.apk","$work/res.zip")
+    Invoke-BuildTool "$tools/aapt2.exe" @('link','--java',"$work/generated",'-I',$android,'--manifest','src/main/AndroidManifest.xml','-o',"$work/base.apk","$work/res.zip")
+    $src = (Get-ChildItem src/main/java -Recurse -Filter *.java).FullName
+    $src = @($src) + (Get-ChildItem "$work/generated" -Recurse -Filter R.java).FullName
+    $tests = (Get-ChildItem src/test/java -Recurse -Filter *.java).FullName
+    $flags = @('-encoding','UTF-8','--release','8','-classpath')
+    Invoke-BuildTool javac ($flags + @($android,'-d',"$work/classes") + $src)
+    Invoke-BuildTool javac ($flags + @("$work/classes;$android",'-d',"$work/test") + $tests)
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.WavTest')
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.LanguageTest')
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.ModelsTest')
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.PendingTextTest')
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.FieldPolicyTest')
+
+    $classes = (Get-ChildItem "$work/classes" -Recurse -Filter *.class).FullName
+    Invoke-BuildTool "$tools/d8.bat" (@('--min-api','30','--lib',$android,'--output',$work) + $classes)
     Push-Location $work
     try { Invoke-BuildTool "$tools/aapt.exe" @('add','base.apk','classes.dex') }
     finally { Pop-Location }
@@ -141,14 +143,19 @@ function Invoke-AndroidBuild {
         if ($manifest.package -ne 'com.vtstv.voiceinputbridge' -or $version -notmatch '^\d+(\.\d+){1,3}$') {
             throw 'Check application ID and version before release.'
         }
-        New-Item -ItemType Directory -Force -Path "release/$version" | Out-Null
+        Get-ReleaseDirectory $version | Out-Null
         $destination = "release/$version/VoiceInputBridge-$version.apk"
     }
+    $signedHash = (Get-FileHash $apk -Algorithm SHA256).Hash
     Copy-Item -LiteralPath $apk -Destination $destination -Force
     $apk = $destination
     $hash = (Get-FileHash $apk -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $(Split-Path $apk -Leaf)" | Set-Content "$apk.sha256" -Encoding ascii
+    if ($Release -and $signedHash -ne $hash) {
+        throw 'Release checksum mismatch.'
+    }
     Write-Host "Verified $apk ($hash)"
+    if ($Release) { Remove-OldReleases $version }
 }
 
 $work = "build/$([guid]::NewGuid().ToString('N'))"

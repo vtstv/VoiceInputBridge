@@ -203,7 +203,7 @@ public final class SmartReturn extends AccessibilityService {
   private void fail() {
     reset();
     log("stopped");
-    Toast.makeText(this, "Smart Return stopped. Check the field and try again.", Toast.LENGTH_LONG)
+    Toast.makeText(this, Ui.localized(this).getString(R.string.stopped), Toast.LENGTH_LONG)
         .show();
   }
 
@@ -214,7 +214,7 @@ public final class SmartReturn extends AccessibilityService {
     retryUntil = SystemClock.elapsedRealtime() + PendingText.TTL_MS;
     timer.postDelayed(this::reset, PendingText.TTL_MS);
     Toast.makeText(
-            this, "Tap the LeanKey mic in the same field within 45 seconds.", Toast.LENGTH_LONG)
+            this, Ui.localized(this).getString(R.string.same_field), Toast.LENGTH_LONG)
         .show();
   }
 

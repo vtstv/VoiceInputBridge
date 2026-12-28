@@ -8,6 +8,7 @@ import subprocess
 import time
 import zipfile
 from pathlib import Path
+from translations import tr
 
 APP = "com.vtstv.voiceinputbridge"
 KB = "org.liskovsoft.androidtv.rukeyboard"
@@ -26,9 +27,9 @@ def destination(address):
     try:
         ip = ipaddress.IPv4Address(address.strip())
     except ValueError:
-        raise SetupError("Enter the Fire TV IPv4 address without a port.") from None
+        raise SetupError(tr("Enter the Fire TV IPv4 address without a port.")) from None
     if not ip.is_private or ip.is_loopback or ip.is_reserved or ip.is_link_local:
-        raise SetupError("Use the Fire TV address on your private network.")
+        raise SetupError(tr("Use the Fire TV address on your private network."))
     return f"{ip}:5555"
 
 
@@ -36,17 +37,17 @@ def validate_apk(path, package):
     try:
         with zipfile.ZipFile(path) as apk:
             if apk.getinfo("AndroidManifest.xml").file_size > 4_000_000:
-                raise SetupError("Unexpected APK manifest size.")
+                raise SetupError(tr("Unexpected APK manifest size."))
             data = apk.read("AndroidManifest.xml")
             if not any(package.encode(enc) in data for enc in ("utf8", "utf-16le")):
-                raise SetupError("Check the selected APK. Expected " + package)
+                raise SetupError(tr("Check the selected APK. Expected ") + package)
         checksum = Path(str(path) + ".sha256")
         if checksum.is_file():
             digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()
             if checksum.read_text().split()[0].lower() != digest:
-                raise SetupError("APK checksum mismatch. Download the release again.")
+                raise SetupError(tr("APK checksum mismatch. Download the release again."))
     except (OSError, KeyError, IndexError, zipfile.BadZipFile):
-        raise SetupError("Select a valid APK file.") from None
+        raise SetupError(tr("Select a valid APK file.")) from None
 
 
 def read_exact(sock, size):
@@ -62,7 +63,7 @@ def read_exact(sock, size):
 def receive_public_key(sock):
     size = int.from_bytes(read_exact(sock, 2), "big")
     if not 256 <= size <= 1024:
-        raise SetupError("Invalid pairing response.")
+        raise SetupError(tr("Invalid pairing response."))
     data = read_exact(sock, size)
     digest = hashlib.sha256(data).hexdigest()[:8].upper()
     return data, digest[:4] + "-" + digest[4:]
@@ -74,7 +75,7 @@ def encrypt(data, provider, key):
 
     public = serialization.load_der_public_key(data)
     if not isinstance(public, rsa.RSAPublicKey) or public.key_size != 3072:
-        raise SetupError("Unexpected pairing key.")
+        raise SetupError(tr("Unexpected pairing key."))
     payload = ("1" if provider == "Gemini" else "0") + key
     return public.encrypt(payload.encode("ascii"), padding.OAEP(
         mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
@@ -95,11 +96,11 @@ class Device:
             proc = subprocess.run(cmd, capture_output=True, timeout=timeout,
                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except (OSError, subprocess.TimeoutExpired):
-            raise SetupError("ADB unavailable or timed out. Check Platform Tools and the TV.") from None
+            raise SetupError(tr("ADB unavailable or timed out. Check Platform Tools and the TV.")) from None
         text = proc.stdout.decode(errors="replace").strip()
         if (proc.returncode or text.startswith(("Error:", "Failure", "Security exception"))
                 or b"SecurityException" in proc.stderr):
-            raise SetupError("ADB could not finish this step. Check TV authorization, free space and APK signature.")
+            raise SetupError(tr("ADB could not finish this step. Check TV authorization, free space and APK signature."))
         return text
 
     def shell(self, *args):
@@ -115,10 +116,10 @@ class Device:
                 break
             time.sleep(1)
         else:
-            raise SetupError("Check the address and approve ADB debugging on the TV.")
+            raise SetupError(tr("Check the address and approve ADB debugging on the TV."))
         api = self.shell("getprop", "ro.build.version.sdk")
         if not api.isdigit() or int(api) < 30:
-            raise SetupError("Android API level 30 or higher is required.")
+            raise SetupError(tr("Android API level 30 or higher is required."))
         return self.shell("getprop", "ro.product.model")
 
     def disconnect(self):
@@ -133,12 +134,12 @@ class Device:
         validate_apk(path, package)
         result = self.run("install", "-r", str(Path(path).resolve()), timeout=120)
         if "Success" not in result or not self.installed(package):
-            raise SetupError("Installation failed. Check the APK and available space.")
+            raise SetupError(tr("Installation failed. Check the APK and available space."))
 
     def setting(self, name):
         value = self.shell("settings", "get", "secure", name)
         if not re.fullmatch(r"[a-zA-Z0-9._/:$-]*", value):
-            raise SetupError("Unexpected Android setting. No replacement was made.")
+            raise SetupError(tr("Unexpected Android setting. No replacement was made."))
         return value
 
     def write(self, name, value):
@@ -147,7 +148,7 @@ class Device:
         else:
             self.shell("settings", "put", "secure", name, "'" + value + "'")
         if self.setting(name) != value:
-            raise SetupError("The TV rejected a settings change.")
+            raise SetupError(tr("The TV rejected a settings change."))
 
     def change(self, name, value):
         before = self.setting(name)
@@ -165,19 +166,19 @@ class Device:
                 if name == "default_input_method":
                     self.shell("ime", "set", "'" + before + "'")
                     if self.setting(name) != before:
-                        raise SetupError("Restore the previous keyboard on the TV.")
+                        raise SetupError(tr("Restore the previous keyboard on the TV."))
                 else:
                     self.write(name, before)
             elif current != before:
-                raise SetupError("Settings changed on the TV. Restore them manually.")
+                raise SetupError(tr("Settings changed on the TV. Restore them manually."))
             self.undo.pop()
 
     def configure(self, smart):
         if IME not in self.shell("ime", "list", "-a", "-s").splitlines():
-            raise SetupError("The required LeanKey keyboard is missing.")
+            raise SetupError(tr("The required LeanKey keyboard is missing."))
         before = self.setting("default_input_method")
         if "/" not in before:
-            raise SetupError("Choose a default keyboard on the TV first.")
+            raise SetupError(tr("Choose a default keyboard on the TV first."))
         for package in (APP, KB):
             info = self.shell("dumpsys", "package", package)
             permissions = ["RECORD_AUDIO"]
@@ -190,7 +191,7 @@ class Device:
                 if perm + ": granted=true" not in info:
                     self.shell("pm", "grant", package, perm)
                     if perm + ": granted=true" not in self.shell("dumpsys", "package", package):
-                        raise SetupError("Could not grant " + name)
+                        raise SetupError(tr("Could not grant ") + name)
                     if self.record and package == KB:
                         self.record.grant(perm)
         if before != IME:
@@ -202,7 +203,7 @@ class Device:
             self.undo.append(("default_input_method", before, IME))
             self.shell("ime", "set", IME)
             if self.setting("default_input_method") != IME:
-                raise SetupError("LeanKey could not be selected.")
+                raise SetupError(tr("LeanKey could not be selected."))
         self.change(VOICE, SERVICE)
         if smart:
             initial = self.setting(ACCESS)
@@ -210,7 +211,7 @@ class Device:
                 self.record.change("accessibility_enabled", self.setting("accessibility_enabled"))
             entries = [] if initial in ("", "null") else initial.split(":")
             if self.setting(ACCESS) != initial:
-                raise SetupError("Accessibility settings changed. Retry setup.")
+                raise SetupError(tr("Accessibility settings changed. Retry setup."))
             if SMART not in entries and APP + "/" + APP + ".SmartReturn" not in entries:
                 self.change(ACCESS, ":".join(entries + [SMART]))
             self.change("accessibility_enabled", "1")
@@ -218,7 +219,7 @@ class Device:
     def pair(self, provider, key, verify, status):
         port = self.run("forward", "tcp:0", "localabstract:" + APP + ".setup")
         if not port.isdecimal():
-            raise SetupError("Cannot create the temporary ADB connection.")
+            raise SetupError(tr("Cannot create the temporary ADB connection."))
         try:
             self.shell("am", "start", "-a", APP + ".PAIR", "-n", APP + "/.Home")
             sent = False
@@ -229,17 +230,17 @@ class Device:
                     with sock:
                         data, code = receive_public_key(sock)
                         if not verify(code):
-                            raise SetupError("Pairing cancelled. No key sent.")
+                            raise SetupError(tr("Pairing cancelled. No key sent."))
                         sock.settimeout(110)
                         sent = True
                         sock.sendall(encrypt(data, provider, key))
-                        status("Choose Save key on Fire TV to confirm, or Cancel to keep the current key.")
+                        status(tr("Choose Save key on Fire TV to confirm, or Cancel to keep the current key."))
                         if sock.recv(1) != bytes([1]):
-                            raise SetupError("Key not confirmed. Check the TV before retrying.")
+                            raise SetupError(tr("Key not confirmed. Check the TV before retrying."))
                         return
                 except (EOFError, ConnectionRefusedError, ConnectionResetError):
                     if sent:
-                        raise SetupError("Key not confirmed. Check the TV.") from None
-            raise SetupError("Pairing unavailable. Update VoiceInputBridge and try again.")
+                        raise SetupError(tr("Key not confirmed. Check the TV.")) from None
+            raise SetupError(tr("Pairing unavailable. Update VoiceInputBridge and try again."))
         finally:
             self.run("forward", "--remove", "tcp:" + port)

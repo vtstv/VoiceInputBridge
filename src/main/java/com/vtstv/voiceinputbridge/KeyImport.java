@@ -36,7 +36,7 @@ final class KeyImport {
   }
 
   void start() {
-    show("Computer setup", "Preparing a one-time connection…", null);
+    show(home.getString(R.string.computer), home.getString(R.string.preparing), null);
     ui.postDelayed(timeout, 120000);
     new Thread(this::receive, "KeyImport").start();
   }
@@ -47,8 +47,8 @@ final class KeyImport {
     AlertDialog.Builder builder = new AlertDialog.Builder(home)
         .setTitle(title).setMessage(message)
         .setOnCancelListener(d -> close())
-        .setNegativeButton("Cancel", (d, i) -> close());
-    if (save != null) builder.setPositiveButton("Save key", (d, i) -> save.run());
+        .setNegativeButton(home.getString(R.string.cancel), (d, i) -> close());
+    if (save != null) builder.setPositiveButton(home.getString(R.string.save), (d, i) -> save.run());
     dialog = builder.create();
     dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
     dialog.show();
@@ -67,8 +67,7 @@ final class KeyImport {
       if (closed) return;
       server = new LocalServerSocket(home.getPackageName() + ".setup");
       if (closed) { server.close(); return; }
-      ui.post(() -> show("Pair with computer", "Check this code on your computer:  " + code
-          + "\nCancel if you did not start setup.", null));
+      ui.post(() -> show(home.getString(R.string.pair), home.getString(R.string.code, code), null));
       peer = server.accept();
       if (closed || peer.getPeerCredentials().getUid() != 2000) throw new IOException();
       peer.setSoTimeout(100000);
@@ -91,7 +90,7 @@ final class KeyImport {
       ui.post(() -> confirm(google, key, code));
     } catch (Exception e) {
       ui.post(() -> {
-        if (!closed) home.toast("Pairing ended. Retry setup on your computer.");
+        if (!closed) home.toast(home.getString(R.string.ended));
         close();
       });
     } finally {
@@ -103,16 +102,16 @@ final class KeyImport {
     if (closed) return;
     String provider = google ? "Gemini" : "GroqCloud";
     boolean exists = home.prefs.contains("mur." + provider);
-    show("Confirm " + provider + " key", "Computer code:  " + code + "\n"
-        + (exists ? "Replace the saved key?" : "Save the new key?"), () -> {
+    show(home.getString(R.string.confirm_key, provider), home.getString(R.string.computer_code, code) + "\n"
+        + (exists ? home.getString(R.string.replace) : home.getString(R.string.save_new)), () -> {
       try {
         Page.vault(home.prefs, provider, key);
         Dictation.clearPending();
         home.choose(google);
-        home.toast("Key saved.");
+        home.toast(home.getString(R.string.saved));
         try { peer.getOutputStream().write(1); } catch (IOException ignored) {}
       } catch (Exception e) {
-        home.toast("Secure key storage unavailable.");
+        home.toast(home.getString(R.string.storage));
       } finally {
         close();
       }

@@ -24,6 +24,11 @@ abstract class Page extends Activity {
   SharedPreferences prefs;
   boolean google;
 
+  @Override
+  protected void attachBaseContext(Context base) {
+    super.attachBaseContext(Ui.localized(base));
+  }
+
   int dp(int n) {
     return Math.round(n * getResources().getDisplayMetrics().density);
   }
@@ -45,7 +50,7 @@ abstract class Page extends Activity {
 
   }
 
-  void footer() {
+  LinearLayout footer() {
     final String url = "https://github.com/vtstv";
     LinearLayout footer = row();
     TextView credit = new TextView(this);
@@ -67,9 +72,10 @@ abstract class Page extends Activity {
           try {
             startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
           } catch (Exception e) {
-            toast("Open " + url + " in a browser.");
+            toast(getString(R.string.browser, url));
           }
         });
+    return footer;
   }
 
   void toast(String msg) {

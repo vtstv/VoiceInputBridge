@@ -9,7 +9,9 @@ import threading
 import tkinter as tk
 import webbrowser
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+import translations
+from translations import tr
+from tkinter import filedialog, ttk
 
 from bridge import APP, KB, Device, SetupError
 from recovery import Record, uninstall
@@ -43,7 +45,9 @@ class Setup:
         self.events = queue.Queue()
         self.previous = None
         self.busy = False
-        window.title("VoiceInputBridge  |  Fire TV setup")
+        translations.choose(translations.load_language())
+        self.labels = []
+        self.initial = "Use the same trusted network. Turn on ADB Debugging under Developer Options."
         window.configure(bg="#102639")
         window.protocol("WM_DELETE_WINDOW", self.exit)
         style = ttk.Style()
@@ -54,7 +58,14 @@ class Setup:
         style.configure("Main.TButton", background="#086456", foreground="white",
                         font=("Segoe UI", 11, "bold"))
         style.map("Main.TButton", background=[("active", "#075247"), ("disabled", "#668581")])
-        tk.Label(window, text="VoiceInputBridge", bg="#102639", fg="#69e6c1",
+        header = tk.Frame(window, bg="#102639")
+        header.pack(fill="x")
+        self.locale = ttk.Combobox(header, values=list(translations.LANGUAGES), width=12, state="readonly")
+        self.locale.pack(side="right", padx=(8, 24))
+        self.locale.current(list(translations.LANGUAGES.values()).index(translations.language))
+        self.locale.bind("<<ComboboxSelected>>", self.localize)
+        tk.Label(header, text="Language", bg="#102639", fg="white").pack(side="right")
+        tk.Label(header, text="VoiceInputBridge", bg="#102639", fg="#69e6c1",
                  font=("Segoe UI", 19, "bold"), anchor="w", padx=24, pady=14).pack(fill="x")
         box = ttk.Frame(window, padding=(24, 16))
         box.pack(fill="both", expand=True)
@@ -66,7 +77,7 @@ class Setup:
         self.smart = tk.BooleanVar()
         self.provider = tk.StringVar(value="GroqCloud")
         self.action = tk.StringVar(value="Install and configure")
-        self.note = tk.StringVar(value="Use the same trusted network. Turn on ADB Debugging under Developer Options.")
+        self.note = tk.StringVar(value=self.initial)
         self.fields = []
 
         def label(row, text):
@@ -80,8 +91,8 @@ class Setup:
             self.fields.append(entry)
             if pick:
                 def browse():
-                    file = filedialog.askopenfilename(title=text, filetypes=[
-                        ("Android package", "*.apk") if var != self.adb else ("Android Debug Bridge", ADB)])
+                    file = filedialog.askopenfilename(title=tr(text), filetypes=[
+                        (tr("Android package"), "*.apk") if var != self.adb else ("Android Debug Bridge", ADB)])
                     if file:
                         var.set(file)
                 button = ttk.Button(box, text="Browse", command=browse)
@@ -94,6 +105,11 @@ class Setup:
             menu = ttk.Combobox(box, textvariable=var, values=values, state="readonly")
             menu.grid(row=row, column=1, columnspan=2, sticky="ew", pady=5)
             self.fields.append(menu)
+            if row == 1:
+                self.tasks = values
+                self.task_menu = menu
+                menu.configure(textvariable="")
+                menu.bind("<<ComboboxSelected>>", lambda _: self.action.set(values[menu.current()]))
 
         field(0, "Fire TV IP address", self.ip).focus_set()
         choice(1, "Task", self.action, ["Install and configure", "Update only", "Send API key only", "Uninstall"])
@@ -131,22 +147,53 @@ class Setup:
         for event in ("<Button-1>", "<Return>", "<space>"):
             link.bind(event, lambda _: webbrowser.open(url))
 
+        self.capture_labels(window)
+        self.localize()
+
+    def capture_labels(self, parent):
+        for widget in parent.winfo_children():
+            if isinstance(widget, (tk.Label, ttk.Label, ttk.Button, ttk.Checkbutton)):
+                text = widget.cget("text")
+                if text in translations.MESSAGES and not widget.cget("textvariable"):
+                    self.labels.append((widget, text))
+            self.capture_labels(widget)
+
+    def localize(self, event=None):
+        code = translations.LANGUAGES[self.locale.get()]
+        try:
+            translations.choose(code, persist=event is not None)
+        except OSError:
+            self.window.bell()
+        self.window.title("VoiceInputBridge  |  " + tr("Fire TV setup"))
+        for widget, text in self.labels:
+            widget.configure(text=tr(text))
+        self.task_menu.configure(values=[tr(task) for task in self.tasks])
+        self.task_menu.current(self.tasks.index(self.action.get()))
+        if self.bundled:
+            self.app.set(tr("Included release APK"))
+        self.select_task()
+        if self.action.get() == "Install and configure":
+            self.note.set(tr(self.initial))
+
     def select_task(self, *_):
         self.enable()
         self.note.set({
-            "Uninstall": "Review removal before confirming. The app and its saved keys will be deleted. No APK is needed.",
-            "Update only": "Keep your keys, keyboard and service settings.",
-            "Send API key only": "Enter a key and compare the pairing codes before saving on TV.",
-            "Install and configure": "Choose trusted APKs. A recovery record will be saved on this computer.",
+            "Uninstall": tr("Review removal before confirming. The app and its saved keys will be deleted. No APK is needed."),
+            "Update only": tr("Keep your keys, keyboard and service settings."),
+            "Send API key only": tr("Enter a key and compare the pairing codes before saving on TV."),
+            "Install and configure": tr("Choose trusted APKs. A recovery record will be saved on this computer."),
         }[self.action.get()])
 
     def enable(self):
-        for item in self.fields + [self.go]:
+        for item in self.fields + [self.go, self.locale]:
             item.state(["disabled" if self.busy else "!disabled"])
         self.undo.state(["!disabled" if self.previous and self.previous.undo and not self.busy
                          else "disabled"])
         removing = self.action.get() == "Uninstall"
-        self.go.configure(text="Review removal" if removing else "Continue")
+        self.go.configure(text=tr("Review removal") if removing else tr("Continue"))
+        if self.bundled:
+            for item in self.fields[4:6]:
+                item.state(["disabled"])
         if removing:
             self.key.set("")
             for item in self.fields[4:]:
@@ -161,14 +208,14 @@ class Setup:
             self.key.set("")
             self.window.destroy()
         else:
-            self.note.set("Wait for the current step to finish before closing.")
+            self.note.set(tr("Wait for the current step to finish before closing."))
 
     def poll(self):
         while not self.events.empty():
             kind, value = self.events.get()
             if kind == "confirm":
                 question, answer = value
-                answer.put(messagebox.askyesno("VoiceInputBridge", question, default="no"))
+                answer.put(self.ask("VoiceInputBridge", question))
             else:
                 self.note.set(value)
                 if kind == "done":
@@ -193,7 +240,7 @@ class Setup:
             device = self.previous
         else:
             if not Path(self.adb.get()).is_file():
-                self.note.set("Extract Platform Tools and browse to the adb executable.")
+                self.note.set(tr("Extract Platform Tools and browse to the adb executable."))
                 return
             try:
                 device = Device(self.adb.get(), self.ip.get())
@@ -203,64 +250,96 @@ class Setup:
         task = "Restore" if restore else self.action.get()
         key = "" if task in ("Restore", "Update only", "Uninstall") else self.key.get().strip()
         if task == "Send API key only" and not key:
-            self.note.set("Enter an API key first.")
+            self.note.set(tr("Enter an API key first."))
             return
         if key and (not re.fullmatch(r"[!-~]{12,256}", key)
                     or key.startswith("gsk_") != (self.provider.get() == "GroqCloud")):
-            self.note.set("Check the API key and provider.")
+            self.note.set(tr("Check the API key and provider."))
             return
         if key:
             try:
                 import cryptography
             except ImportError:
-                self.note.set("Key transfer requires Python cryptography. You can enter the key on TV instead.")
+                self.note.set(tr("Key transfer requires Python cryptography. You can enter the key on TV instead."))
                 return
         self.key.set("")
         self.busy = True
         self.enable()
-        path = self.bundled if self.app.get() == "Included release APK" else self.app.get()
+        path = self.bundled or self.app.get()
         args = (device, task, path, self.lean.get(), self.smart.get(), self.provider.get(), key)
         threading.Thread(target=self.worker, args=args, daemon=True).start()
 
+    def ask(self, title, question):
+        dialog = tk.Toplevel(self.window)
+        dialog.withdraw()
+        dialog.title(title)
+        dialog.transient(self.window)
+        frame = ttk.Frame(dialog, padding=20)
+        frame.pack(fill="both", expand=True)
+        ttk.Label(frame, text=question, wraplength=480, justify="left").pack(pady=(0, 16))
+        answer = tk.BooleanVar(value=False)
+
+        def finish(accepted):
+            answer.set(accepted)
+            dialog.destroy()
+
+        no = ttk.Button(frame, text=tr("No"), command=lambda: finish(False))
+        no.pack(side="right")
+        yes = ttk.Button(frame, text=tr("Yes"), command=lambda: finish(True))
+        yes.pack(side="right", padx=8)
+        for button in (no, yes):
+            button.bind("<Return>", lambda e: e.widget.invoke())
+        dialog.bind("<Escape>", lambda _: finish(False))
+        dialog.update_idletasks()
+        x = self.window.winfo_rootx() + (self.window.winfo_width() - dialog.winfo_reqwidth()) // 2
+        y = self.window.winfo_rooty() + (self.window.winfo_height() - dialog.winfo_reqheight()) // 2
+        dialog.geometry(f"+{max(x, 0)}+{max(y, 0)}")
+        dialog.deiconify()
+        dialog.wait_visibility()
+        dialog.grab_set()
+        no.focus_set()
+        self.window.wait_window(dialog)
+        return answer.get()
+
     def confirm_restore(self):
-        return messagebox.askyesno("Restore settings",
-            "Restore the last keyboard, recognition and accessibility selections on this TV? "
-            "Apps, permissions and saved keys will remain.", default="no")
+        return self.ask(tr("Restore settings"),
+            tr("Restore the last keyboard, recognition and accessibility selections on this TV? "
+            "Apps, permissions and saved keys will remain."))
 
     def worker(self, device, task, app, lean, smart, provider, key):
-        result = "Setup stopped. Check the TV and try again."
+        result = tr("Setup stopped. Check the TV and try again.")
         try:
-            self.status("Connecting… Approve the debugging prompt on Fire TV.")
+            self.status(tr("Connecting… Approve the debugging prompt on Fire TV."))
             model = device.connect()
             if task == "Uninstall":
-                self.status("Checking the TV and local setup record…")
+                self.status(tr("Checking the TV and local setup record…"))
                 result = uninstall(device, model, self.confirm)
-                if not result.startswith("Uninstall cancelled") and self.previous and self.previous.serial == device.serial:
+                if result != tr("Uninstall cancelled. No changes were made.") and self.previous and self.previous.serial == device.serial:
                     self.previous = None
                 return
             if task == "Restore":
                 device.restore()
-                result = "Previous selections restored. Apps and permissions were kept."
+                result = tr("Previous selections restored. Apps and permissions were kept.")
                 return
             setup = task == "Install and configure"
             missing = setup and not device.installed(KB)
             if missing and not lean:
-                raise SetupError("LeanKey is missing. Download its APK and select it with Browse.")
+                raise SetupError(tr("LeanKey is missing. Download its APK and select it with Browse."))
             if not setup and not device.installed(APP):
-                raise SetupError("Install VoiceInputBridge first.")
-            details = task + " on " + model + "?"
+                raise SetupError(tr("Install VoiceInputBridge first."))
+            details = tr("{task} on {model}?").format(task=tr(task), model=model)
             if setup:
-                details += ("\n\nSelect LeanKey and VoiceInputBridge as defaults. Grant microphone "
-                            "and requested LeanKey storage access. Use only trusted APKs.")
+                details += (tr("\n\nSelect LeanKey and VoiceInputBridge as defaults. Grant microphone "
+                            "and requested LeanKey storage access. Use only trusted APKs."))
                 if smart:
-                    details += "\n\nSmart Return can inspect fields and navigate windows."
+                    details += tr("\n\nSmart Return can inspect fields and navigate windows.")
             if not self.confirm(details):
-                result = "Cancelled. No changes were made."
+                result = tr("Cancelled. No changes were made.")
                 return
             if setup:
                 device.record = Record.begin(device)
             if setup or task == "Update only":
-                self.status("Installing the selected APKs…")
+                self.status(tr("Installing the selected APKs…"))
                 device.install(app, APP)
                 if setup:
                     device.record.installed(device, APP)
@@ -268,7 +347,7 @@ class Setup:
                     device.install(lean, KB)
                     device.record.installed(device, KB)
             if setup:
-                self.status("Checking permissions and current services…")
+                self.status(tr("Checking permissions and current services…"))
                 if not self.previous or not self.previous.undo or self.previous.serial != device.serial:
                     self.previous = device
                 else:
@@ -281,34 +360,34 @@ class Setup:
                         try:
                             device.restore(checkpoint)
                         except Exception:
-                            raise SetupError("Setup interrupted. Use Restore settings or check the TV.")
+                            raise SetupError(tr("Setup interrupted. Use Restore settings or check the TV."))
                     raise
             if key:
-                self.status("Waiting for the TV pairing code…")
+                self.status(tr("Waiting for the TV pairing code…"))
                 device.pair(provider, key, lambda code: self.confirm(
-                    "Does the TV show " + code + "?\n\nChoose Yes only if the codes match."),
+                    tr("Does the TV show {code}?\n\nChoose Yes only if the codes match.").format(code=code)),
                     self.status)
             else:
                 device.shell("am", "start", "-n", APP + "/.Home")
-            result = "Done. "
+            result = tr("Done. ")
             if setup and not key:
-                result += "Save your API key on the TV if needed. "
+                result += tr("Save your API key on the TV if needed. ")
             if setup and smart:
-                result += "Choose Insertion → Universal Smart Return. "
-            result += "Try the LeanKey microphone. Turn off ADB Debugging when finished."
+                result += tr("Choose Insertion → Universal Smart Return. ")
+            result += tr("Try the LeanKey microphone. Turn off ADB Debugging when finished.")
         except SetupError as exc:
             result = str(exc)
             if task == "Uninstall":
-                result += " Check the TV before retrying."
+                result += tr(" Check the TV before retrying.")
         except OSError:
-            result = "Operation interrupted. Check local file access and the TV connection."
+            result = tr("Operation interrupted. Check local file access and the TV connection.")
         except Exception:
-            result = "Setup interrupted. Check the TV and retry. No API key was logged."
+            result = tr("Setup interrupted. Check the TV and retry. No API key was logged.")
         finally:
             try:
                 device.disconnect()
             except Exception:
-                result += " Disconnect ADB manually."
+                result += tr(" Disconnect ADB manually.")
             self.events.put(("done", result))
 
 

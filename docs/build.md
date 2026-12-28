@@ -15,6 +15,8 @@ The script compiles Java, runs WAV, language selection, single-use transcript an
 
 Double-click **release.cmd** or run `.\build.ps1 -Release` from PowerShell. The script runs tests, builds, aligns and signs the APK, checks the certificate and writes the APK and SHA-256 file to `release/<version>/`. Increase both manifest version fields for each update. Keep the matching source ZIP alongside the signed APK. Git ignores the entire release directory.
 
+After a successful signed APK build, the script keeps the three highest numeric versions under `release/`, including their installers and source archives. Debug builds and failed signing checks leave existing releases untouched. Move any historical builds you want to keep outside `release/` before building. Cleanup skips links and folders with unexpected contents. Rebuilding a version outside the top three skips pruning to preserve the new output.
+
 The local release key lives in `../.secrets/VoiceInputBridge/release.p12` under alias `voiceinputbridge`. The adjacent `password.dpapi` is encrypted for the Windows user on the original machine. Both files live outside Git. Release mode stops on missing credentials or an unexpected signer. The public certificate SHA-256 is `667e96c2e15e69674f06acef44c16c208f9048341535cabe3a09b4c0b51fd523`.
 
 ### Offline backup

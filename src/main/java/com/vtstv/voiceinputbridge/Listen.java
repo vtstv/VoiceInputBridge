@@ -35,17 +35,15 @@ public class Listen extends Page {
             WindowManager.LayoutParams.WRAP_CONTENT);
     setFinishOnTouchOutside(false);
     text("VoiceInputBridge", 14, MINT);
-    title = text("Voice input   /   " + Language.label(language()), 28, WHITE);
+    title = text(getString(R.string.voice_input) + "   /   " + Ui.language(this, language()), 28, WHITE);
     detail =
         text(
-            "Start, then hold the Alexa button and speak. Release to send up to 12 seconds to "
-                + provider()
-                + ". Alexa may also process your voice.",
+            getString(R.string.start_info, provider()),
             18,
             GREY);
     LinearLayout actions = row();
-    main = button(actions, "Start with " + provider(), v -> go());
-    button(actions, "Cancel", v -> finish());
+    main = button(actions, getString(R.string.start, provider()), v -> go());
+    button(actions, getString(R.string.cancel), v -> finish());
     footer();
     main.requestFocus();
     try {
@@ -54,8 +52,8 @@ public class Listen extends Page {
       key = "";
     }
     if (key.isEmpty()) {
-      detail.setText("Open VoiceInputBridge and save a " + provider() + " API key first.");
-      main.setText("Open settings");
+      detail.setText(getString(R.string.first, provider()));
+      main.setText(getString(R.string.settings));
     } else if (automatic && b == null) autoStartPending = true;
   }
 
@@ -101,20 +99,18 @@ public class Listen extends Page {
     }
     busy = true;
     capture.finishAudio = false;
-    title.setText("Hold Alexa and speak");
-    detail.setText("Waiting for remote audio… Release the button to send to " + provider() + ".");
-    main.setText("Finish and send");
+    title.setText(getString(R.string.hold));
+    detail.setText(getString(R.string.waiting, provider()));
+    main.setText(getString(R.string.finish_send));
     if (automatic)
       detail.setText(
-          "Release Alexa to send up to 12 seconds to "
-              + provider()
-              + " and insert text automatically. Alexa may also process audio.");
+          getString(R.string.release_audio, provider()));
     new Thread(this::runTest).start();
   }
 
   public void onRequestPermissionsResult(int r, String[] p, int[] a) {
     if (a.length > 0 && a[0] == 0) go();
-    else detail.setText("Microphone permission is required.");
+    else detail.setText(getString(R.string.permission));
   }
 
   void post(Runnable action) {
@@ -128,9 +124,9 @@ public class Listen extends Page {
     post(
         () -> {
           busy = false;
-          title.setText("Try again");
+          title.setText(getString(R.string.retry));
           detail.setText(s);
-          main.setText("Start with " + provider());
+          main.setText(getString(R.string.start, provider()));
         });
   }
 
@@ -138,23 +134,23 @@ public class Listen extends Page {
     if (closed) return;
     byte[] audio;
     try {
-      audio = capture.read(() -> post(() -> title.setText("Listening…")));
+      audio = capture.read(() -> post(() -> title.setText(getString(R.string.listening))));
     } catch (IllegalStateException e) {
-      fail(e.getMessage());
+      fail(getString(e instanceof Capture.Unclear ? R.string.unclear : R.string.mic));
       return;
     }
     if (audio == null || closed) return;
     android.util.Log.i("VoiceInputBridge", "Audio captured. Sending to " + provider());
     post(
         () -> {
-          title.setText("Transcribing…");
-          detail.setText(provider() + "   /   " + Language.label(language()));
-          main.setText("Please wait");
+          title.setText(getString(R.string.transcribing));
+          detail.setText(provider() + "   /   " + Ui.language(this, language()));
+          main.setText(getString(R.string.wait));
         });
     try {
       String phrase = cloud.transcribe(google, key, audio, language(), Models.selected(prefs, google));
       if (phrase.isEmpty()) {
-        fail("No speech detected.");
+        fail(getString(R.string.silent));
         return;
       }
       post(
@@ -166,16 +162,16 @@ public class Listen extends Page {
               return;
             }
             result = phrase;
-            title.setText("Check your text");
+            title.setText(getString(R.string.check_text));
             detail.setText(phrase);
-            main.setText("Use text");
+            main.setText(getString(R.string.use));
             main.requestFocus();
           });
     } catch (Exception e) {
       String msg = e.getMessage();
       String status =
-          msg != null && msg.matches("HTTP [0-9]{3}") ? msg : "Connection or response error";
-      fail(provider() + "   /   " + status + ". Check your network, API key and quota.");
+          msg != null && msg.matches("HTTP [0-9]{3}") ? msg : getString(R.string.network);
+      fail(provider() + "   /   " + status + ". " + getString(R.string.quota));
     } finally {
       Arrays.fill(audio, (byte) 0);
     }

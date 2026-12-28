@@ -4,6 +4,10 @@ Dictate into LeanKey on Fire TV with the Alexa Voice Remote. Universal Smart Ret
 
 [Desktop installer](#desktop-installer) · [Uninstall](#uninstall) · [Linux](#linux) · [Windows](#windows) · [Manual setup](#install) · [Update](#update) · [Troubleshooting](docs/setup.md#troubleshooting)
 
+## Interface language
+
+Both apps start in English. Choose **English**, **Русский** or **Deutsch** in **Language** at the top right of the desktop installer or **Interface language** at the bottom right on Fire TV. Each device remembers its own choice. Set **Dictation language** separately for speech recognition.
+
 ## Desktop installer
 
 No terminal required. Use the Linux or Windows installer from the release files. It includes the signed VoiceInputBridge APK. Use the [manual steps](#before-you-start) if you prefer ADB commands.

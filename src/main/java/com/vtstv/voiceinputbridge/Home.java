@@ -107,23 +107,23 @@ public class Home extends Page {
     layout.setMargins(0, dp(20), 0, dp(12));
     body.setLayoutParams(layout);
     LinearLayout settings = panel(body, 54, 14, 0xff192e43);
-    providerRow = new Setting(settings, "Provider", () ->
-        select("Provider", new String[] {"GroqCloud", "Gemini"}, google ? 1 : 0,
+    providerRow = new Setting(settings, getString(R.string.provider), () ->
+        select(getString(R.string.provider), new String[] {"GroqCloud", "Gemini"}, google ? 1 : 0,
             i -> choose(i == 1)));
-    keyRow = new Setting(settings, "API key", this::editKey);
-    modelRow = new Setting(settings, "Model", this::pickModel);
-    languageRow = new Setting(settings, "Dictation language", this::pickLanguage);
-    modeRow = new Setting(settings, "Insertion", this::pickMode);
+    keyRow = new Setting(settings, getString(R.string.api_key), this::editKey);
+    modelRow = new Setting(settings, getString(R.string.model), this::pickModel);
+    languageRow = new Setting(settings, getString(R.string.speech_language), this::pickLanguage);
+    modeRow = new Setting(settings, getString(R.string.insertion), this::pickMode);
 
     body.addView(new Space(this), dp(20), 1);
     LinearLayout preview = panel(body, 46, 24, 0xff153e48);
-    TextView heading = caption(preview, "Voice test", 24, WHITE);
+    TextView heading = caption(preview, getString(R.string.voice_test), 24, WHITE);
     heading.setTypeface(brand.getTypeface());
-    caption(preview, "Check recognition with your Alexa Voice Remote.", 15, 0xffc4d6e0)
+    caption(preview, getString(R.string.instructions), 15, 0xffc4d6e0)
         .setPadding(0, dp(6), 0, dp(12));
     LinearLayout action = new LinearLayout(this);
     preview.addView(action);
-    test = button(action, "Test voice", v -> {
+    test = button(action, getString(R.string.test), v -> {
       if (!prefs.contains("mur." + provider())) {
         editKey();
         return;
@@ -134,11 +134,25 @@ public class Home extends Page {
     ((LinearLayout.LayoutParams) test.getLayoutParams()).rightMargin = 0;
     preview.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1));
     caption(preview, "LeanKey", 15, MINT);
-    search = field("Try the keyboard microphone", false);
+    search = field(getString(R.string.keyboard), false);
     preview.addView(search, -1, dp(48));
-    caption(preview, "Audio goes to your provider. Alexa may also process it.", 13, GREY)
+    caption(preview, getString(R.string.privacy), 13, GREY)
         .setPadding(0, dp(10), 0, 0);
-    footer();
+    LinearLayout bottom = footer();
+    bottom.setGravity(Gravity.CENTER_VERTICAL);
+    bottom.addView(new Space(this), new LinearLayout.LayoutParams(0, 1, 1));
+    LinearLayout languages = new LinearLayout(this);
+    bottom.addView(languages, dp(232), -2);
+    Button uiLanguage = button(languages, getString(R.string.ui_language) + "  ·  "
+        + Ui.NAMES[Ui.index(this)], v -> select(getString(R.string.ui_language),
+            Ui.NAMES, Ui.index(this), i -> {
+              if (i == Ui.index(this)) return;
+              prefs.edit().putString(Ui.PREF, Ui.CODES[i]).apply();
+              recreate();
+            }));
+    uiLanguage.setTextSize(14);
+    uiLanguage.setSingleLine();
+    ((LinearLayout.LayoutParams) uiLanguage.getLayoutParams()).rightMargin = 0;
     refresh();
     (hasKey() ? test : providerRow).requestFocus();
     if (b == null) startPairing(getIntent());
@@ -159,7 +173,9 @@ public class Home extends Page {
     dialog.getListView().setSelection(current);
   }
 
-  private static final String[] MODES = {"Automatic", "Two-step", "Universal Smart Return"};
+  private String[] modes() {
+    return new String[] {getString(R.string.automatic), getString(R.string.two_step), getString(R.string.smart)};
+  }
 
   private int mode() {
     return prefs.getBoolean(SmartReturn.PREF, false) ? 2
@@ -167,27 +183,27 @@ public class Home extends Page {
   }
 
   private void pickMode() {
-    select("Insertion", MODES, mode(), i -> {
+    select(getString(R.string.insertion), modes(), mode(), i -> {
       Dictation.clearPending();
       prefs.edit().putBoolean(Dictation.TWO_STEP, i == 1)
           .putBoolean(SmartReturn.PREF, i == 2).apply();
       refresh();
-      if (i == 2 && !SmartReturn.connected()) toast("Enable Smart Return in Accessibility.");
-      if (i == 1) toast("Tap the LeanKey mic again within 45 seconds to insert.");
+      if (i == 2 && !SmartReturn.connected()) toast(getString(R.string.enable));
+      if (i == 1) toast(getString(R.string.repeat));
     });
   }
 
   private void editKey() {
-    EditText entry = field((hasKey() ? "Replace " : "Enter ") + provider() + " API key", true);
+    EditText entry = field(getString(hasKey() ? R.string.replace_key : R.string.enter_key, provider()), true);
     FrameLayout container = new FrameLayout(this);
     container.setPadding(dp(24), dp(12), dp(24), dp(12));
     container.addView(entry, -1, dp(52));
     AlertDialog.Builder builder = new AlertDialog.Builder(this)
-        .setTitle(provider() + " API key")
+        .setTitle(getString(R.string.key_title, provider()))
         .setView(container)
-        .setNegativeButton("Cancel", null)
-        .setPositiveButton("Save key", null);
-    if (hasKey()) builder.setNeutralButton("Remove key", (d, i) -> confirmRemoval());
+        .setNegativeButton(getString(R.string.cancel), null)
+        .setPositiveButton(getString(R.string.save), null);
+    if (hasKey()) builder.setNeutralButton(getString(R.string.remove), (d, i) -> confirmRemoval());
     AlertDialog dialog = builder.create();
     keyDialog = dialog;
     dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -199,7 +215,7 @@ public class Home extends Page {
     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
       if (save(entry)) {
         dialog.dismiss();
-        toast("Key saved.");
+        toast(getString(R.string.saved));
       }
     });
     entry.requestFocus();
@@ -208,10 +224,10 @@ public class Home extends Page {
   private void confirmRemoval() {
     String name = provider();
     AlertDialog dialog = new AlertDialog.Builder(this)
-        .setTitle("Remove " + name + " key?")
-        .setMessage("This clears the saved key and model selection on this TV.")
-        .setNegativeButton("Cancel", null)
-        .setPositiveButton("Remove key", (d, i) -> {
+        .setTitle(getString(R.string.remove_title, name))
+        .setMessage(getString(R.string.clear))
+        .setNegativeButton(getString(R.string.cancel), null)
+        .setPositiveButton(getString(R.string.remove), (d, i) -> {
           if (!name.equals(provider())) return;
           Dictation.clearPending();
           Models.clear(prefs.edit(), google).remove("mur." + name).apply();
@@ -269,12 +285,12 @@ public class Home extends Page {
     String[] labels = new String[codes.size()];
     for (int i = 0; i < codes.size(); i++) {
       String code = codes.get(i);
-      labels[i] = Language.label(code) + (i == 0 ? "" : "   ·   " + code);
+      labels[i] = Ui.language(this, code) + (i == 0 ? "" : "   ·   " + code);
     }
     int current = codes.indexOf(language());
     AlertDialog dialog =
         new AlertDialog.Builder(this)
-            .setTitle("Dictation language")
+            .setTitle(getString(R.string.speech_language))
             .setSingleChoiceItems(
                 labels,
                 current,
@@ -307,12 +323,12 @@ public class Home extends Page {
     List<String> ids = Models.options(prefs, g);
     int current = ids.indexOf(Models.selected(prefs, g));
     AlertDialog dialog = new AlertDialog.Builder(this)
-        .setTitle(provider() + " dictation model")
-        .setPositiveButton("Refresh models", (d, i) -> loadModels(true))
+        .setTitle(getString(R.string.model_title, provider()))
+        .setPositiveButton(getString(R.string.refresh), (d, i) -> loadModels(true))
         .setSingleChoiceItems(ids.toArray(new String[0]), current, (d, i) -> {
           d.dismiss();
           if (google != g || !Models.options(prefs, g).contains(ids.get(i))) {
-            toast("Model list changed. Select again.");
+            toast(getString(R.string.changed));
             return;
           }
           Dictation.clearPending();
@@ -337,7 +353,7 @@ public class Home extends Page {
       updateNotice();
     }
     if (credential.isEmpty()) {
-      if (manual) toast("Save your API key first.");
+      if (manual) toast(getString(R.string.save_first));
       return;
     }
     if (loading != null) return;
@@ -360,7 +376,7 @@ public class Home extends Page {
         updateNotice();
         if (g != google || !credential.equals(prefs.getString("mur." + name, ""))) return;
         if (ids == null) {
-          toast("Could not refresh models. Check your key or connection.");
+          toast(getString(R.string.refresh_failed));
           return;
         }
         String previous = Models.selected(prefs, g);
@@ -369,8 +385,8 @@ public class Home extends Page {
             .putLong(prefix + "time", System.currentTimeMillis())
             .putString(prefix + "selected", selected).apply();
         android.util.Log.i("VoiceInputBridge", name + " models loaded: " + ids.size());
-        if (!selected.equals(previous)) toast("Model unavailable. Selected " + selected);
-        else if (manual) toast("Models updated.");
+        if (!selected.equals(previous)) toast(getString(R.string.fallback, selected));
+        else if (manual) toast(getString(R.string.updated));
         refresh();
       });
     });
@@ -388,8 +404,8 @@ public class Home extends Page {
   private void updateNotice() {
     boolean needsAccess = mode() == 2 && !SmartReturn.connected();
     notice.setTextColor(!hasKey() || needsAccess ? 0xffffce89 : MINT);
-    notice.setText(!hasKey() ? "API key required" : loading != null ? "Loading models…"
-        : needsAccess ? "Enable Smart Return in Accessibility" : provider() + "  ·  Key saved");
+    notice.setText(!hasKey() ? getString(R.string.required) : loading != null ? getString(R.string.loading)
+        : needsAccess ? getString(R.string.access) : getString(R.string.status, provider()));
   }
 
   @Override
@@ -400,11 +416,11 @@ public class Home extends Page {
 
   void refresh() {
     providerRow.value.setText(provider());
-    keyRow.value.setText(hasKey() ? "Manage saved key" : "Add key");
+    keyRow.value.setText(hasKey() ? getString(R.string.manage) : getString(R.string.add));
     modelRow.value.setText(Models.selected(prefs, google));
-    languageRow.value.setText(Language.label(language()));
-    modeRow.value.setText(MODES[mode()]);
-    test.setText(hasKey() ? "Test voice" : "Add API key");
+    languageRow.value.setText(Ui.language(this, language()));
+    modeRow.value.setText(modes()[mode()]);
+    test.setText(hasKey() ? getString(R.string.test) : getString(R.string.add_api));
     loadModels(false);
     updateNotice();
   }
@@ -419,7 +435,7 @@ public class Home extends Page {
   boolean save(EditText entry) {
     String k = entry.getText().toString().trim();
     if (!k.matches("[!-~]{12,256}") || google == k.startsWith("gsk_")) {
-      toast("Check the key and selected provider.");
+      toast(getString(R.string.check_key));
       return false;
     }
     try {
@@ -429,7 +445,7 @@ public class Home extends Page {
       refresh();
       return true;
     } catch (Exception e) {
-      toast("Secure key storage unavailable.");
+      toast(getString(R.string.storage));
       return false;
     }
   }

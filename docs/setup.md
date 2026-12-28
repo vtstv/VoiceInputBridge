@@ -42,7 +42,7 @@ Run the check again. Look for `granted=true` on all three lines. If Fire OS refu
 
 ## Dictation language
 
-Open **VoiceInputBridge → Dictation language**. Use Up or Down to move one row, Left or Right to jump five rows, and Select to save. Back cancels. Language names are in English. Russian is the default.
+Open **VoiceInputBridge → Dictation language**. Use Up or Down to move one row, Left or Right to jump five rows, and Select to save. Back cancels. Language names follow the interface language. Russian is the default for dictation. The interface starts in English. Select **Interface language** at the bottom right to change the menus, prompts and notifications without changing recognition.
 
 - Choose a specific language for short searches. **Auto-detect** lets the provider identify the language for each recording.
 - Both providers offer Czech, Dutch, English, French, German, Greek, Hungarian, Italian, Polish, Portuguese, Romanian, Russian, Spanish, Swedish, Turkish and Ukrainian.

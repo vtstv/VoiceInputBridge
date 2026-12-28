@@ -5,6 +5,8 @@ import android.media.*;
 import android.os.SystemClock;
 
 final class Capture {
+  static final class Unclear extends IllegalStateException {}
+
   volatile boolean closed, finishAudio;
 
   byte[] read(Runnable started) {
@@ -46,12 +48,11 @@ final class Capture {
         rec.release();
       }
     } catch (Exception e) {
-      throw new IllegalStateException("Microphone unavailable. Close other recording apps.");
+      throw new IllegalStateException();
     }
     if (closed) return null;
     if (n < 10000 || peak < 45) {
-      throw new IllegalStateException(
-          "No clear audio. Hold Alexa while speaking for at least one second.");
+      throw new Unclear();
     }
     return Cloud.wav(audio, n);
   }

@@ -43,7 +43,7 @@ public class Dictation extends RecognitionService {
     String id = "two_step";
     getSystemService(NotificationManager.class)
         .createNotificationChannel(
-            new NotificationChannel(id, "LeanKey dictation", NotificationManager.IMPORTANCE_LOW));
+            new NotificationChannel(id, Ui.localized(this).getString(R.string.dictation), NotificationManager.IMPORTANCE_LOW));
     startForeground(
         14,
         new Notification.Builder(this, id)
@@ -111,7 +111,7 @@ public class Dictation extends RecognitionService {
       String provider = google ? "Gemini" : "GroqCloud";
       String key = Page.vault(prefs, provider, null);
       if (key.isEmpty()) {
-        Toast.makeText(this, "Save a " + provider + " key in VoiceInputBridge first.", Toast.LENGTH_LONG)
+        Toast.makeText(this, Ui.localized(this).getString(R.string.first, provider), Toast.LENGTH_LONG)
             .show();
         c.error(SpeechRecognizer.ERROR_CLIENT);
         return;
@@ -129,7 +129,7 @@ public class Dictation extends RecognitionService {
       if (universal && !smart) {
         Toast.makeText(
                 this,
-                "No supported field. Check accessibility or choose another insertion mode.",
+                Ui.localized(this).getString(R.string.unsupported),
                 Toast.LENGTH_LONG)
             .show();
         c.error(SpeechRecognizer.ERROR_CLIENT);
@@ -138,7 +138,7 @@ public class Dictation extends RecognitionService {
       Session s = new Session(c, staged || smart);
       s.smart = smart;
       current = s;
-      if (smart) window("Waiting for dictation", 65000L);
+      if (smart) window(Ui.localized(this).getString(R.string.waiting_voice), 65000L);
       else if (staged) {
         String saved = pending.take(SystemClock.elapsedRealtime());
         timer.removeCallbacks(expire);
@@ -148,14 +148,14 @@ public class Dictation extends RecognitionService {
           Log.i("VoiceInputBridge", "Two-step result returned");
           return;
         }
-        window("Waiting for dictation from the remote", 65000L);
+        window(Ui.localized(this).getString(R.string.waiting_remote), 65000L);
       }
       Log.i("VoiceInputBridge", "LeanKey service ready");
       c.readyForSpeech(new Bundle());
       String language = Language.resolve(prefs.getString(Language.PREF, Language.DEFAULT));
       Toast.makeText(
               this,
-              "Hold Alexa and speak  ·  " + Language.label(language) + "  ·  " + provider,
+              Ui.localized(this).getString(R.string.hold) + "  ·  " + Ui.language(Ui.localized(this), language) + "  ·  " + provider,
               Toast.LENGTH_SHORT)
           .show();
       String model = Models.selected(prefs, google);
@@ -201,7 +201,7 @@ public class Dictation extends RecognitionService {
             }
             if (s.smart) {
               current = null;
-              window("Dictation ready for up to 5 minutes", KEEP_READY_MS);
+              window(Ui.localized(this).getString(R.string.ready), KEEP_READY_MS);
               try {
                 s.client.results(new Bundle());
               } catch (RemoteException ignored) {
@@ -211,14 +211,14 @@ public class Dictation extends RecognitionService {
             }
             if (s.staged) {
               current = null;
-              window("Two-step mode ready for up to 5 minutes", KEEP_READY_MS);
+              window(Ui.localized(this).getString(R.string.two_ready), KEEP_READY_MS);
               pending.save(text, SystemClock.elapsedRealtime());
               timer.removeCallbacks(expire);
               timer.postDelayed(expire, PendingText.TTL_MS);
               Log.i("VoiceInputBridge", "Two-step result ready");
               Toast.makeText(
                       this,
-                      "Return to the field and tap the LeanKey mic within 45 seconds.",
+                      Ui.localized(this).getString(R.string.return_field),
                       Toast.LENGTH_LONG)
                   .show();
               // LeanKey closes voice mode when no recognition list is present.

@@ -2,6 +2,10 @@
 
 The packaged wizard runs on Linux x86-64 or Windows x64. The Linux build targets Ubuntu 24.04 and compatible systems. ADB is a separate dependency. Download [Platform Tools](https://developer.android.com/tools/releases/platform-tools) for your system and extract the entire folder. The installer detects ADB on PATH or in a neighboring `platform-tools` directory. Only select a trusted ADB executable and APK files.
 
+## Language
+
+Use the menu at the top right to switch between English, Russian and German. The wizard remembers only the language code in `$XDG_CONFIG_HOME/VoiceInputBridge/language` (default `~/.config/VoiceInputBridge/language`) on Linux or `%LOCALAPPDATA%\VoiceInputBridge\language` on Windows. The Fire TV app has its own language selector. System file dialogs may follow the operating system language.
+
 ## Run from source
 
 Use Python 3.10 or later with Tk and the [cryptography](https://cryptography.io/) package. On Ubuntu, install `python3-tk` and `python3-cryptography`. On Windows, install Python with Tcl/Tk and run `py -m pip install cryptography`. Open `installer/setup.pyw` with Python and browse to the signed APK.
