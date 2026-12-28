@@ -22,7 +22,7 @@
 - Capture waits up to 20 seconds for input and accepts up to 12 seconds of 16 kHz mono audio. A 700 ms gap in incoming samples ends capture.
 - VoiceInputBridge keeps audio in memory, sends it over HTTPS and does not save audio files or a transcript history. The receiving app and keyboard control inserted text.
 - The selected provider receives the audio and the selected language hint or an automatic detection request. There is no automatic failover. Alexa may process the same button press independently.
-- Keys are encrypted with Android Keystore and stored in app-private preferences. Select a provider and **Remove key** to forget its local key. Revoke exposed keys with the provider.
+- Keys are encrypted with Android Keystore and stored in app-private preferences. Select a provider and confirm **API key → Remove key** to forget its local key. Revoke exposed keys with the provider.
 - App logs contain status events and HTTP codes. Do not share full device logs, API keys or personal recordings in issues.
 
 Review [Groq data controls](https://console.groq.com/docs/your-data) and [Gemini API terms](https://ai.google.dev/gemini-api/terms) before use.

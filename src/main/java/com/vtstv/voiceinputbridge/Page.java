@@ -42,7 +42,7 @@ abstract class Page extends Activity {
     root.setPadding(dp(64), dp(22), dp(64), dp(22));
     scroll.addView(root);
     setContentView(scroll);
-    text("VoiceInputBridge                                DICTATION", 14, MINT);
+
   }
 
   void footer() {

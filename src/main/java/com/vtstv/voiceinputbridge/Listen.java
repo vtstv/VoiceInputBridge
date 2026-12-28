@@ -34,6 +34,7 @@ public class Listen extends Page {
             (int) (getResources().getDisplayMetrics().widthPixels * 0.8),
             WindowManager.LayoutParams.WRAP_CONTENT);
     setFinishOnTouchOutside(false);
+    text("VoiceInputBridge", 14, MINT);
     title = text("Voice input   /   " + Language.label(language()), 28, WHITE);
     detail =
         text(

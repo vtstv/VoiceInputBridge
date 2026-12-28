@@ -109,8 +109,6 @@ final class KeyImport {
         Page.vault(home.prefs, provider, key);
         Dictation.clearPending();
         home.choose(google);
-        home.entry.setText("");
-        home.refresh();
         home.toast("Key saved.");
         try { peer.getOutputStream().write(1); } catch (IOException ignored) {}
       } catch (Exception e) {

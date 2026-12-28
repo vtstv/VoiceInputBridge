@@ -1,5 +1,13 @@
 # Setup and recovery
 
+## Navigate with the remote
+
+Use Up and Down to move through settings on the left. Press Select to open a list and Back to cancel. Right moves to the voice test and LeanKey field.
+
+1. Choose **Provider**, then open **API key** to save or replace a key. Press Back to close the keyboard before choosing **Save key**.
+2. Open **Model** to select a model or choose **Refresh models**. Set **Dictation language** and **Insertion**.
+3. Choose **Test voice** to review a transcript. To test automatic insertion, select the **LeanKey** field and use the keyboard microphone.
+
 ## Connect
 
 Use [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools) on a trusted local network. In Fire TV settings, open **My Fire TV → Developer Options** and enable **ADB Debugging**. If hidden, open **About** and press Select on the device name seven times. Find the IP under **About → Network**.
@@ -56,7 +64,7 @@ Expected value: `com.vtstv.voiceinputbridge/.Dictation`. Open the test field and
 Universal Smart Return works when LeanKey starts recognition and Android exposes a focused, editable field. Alexa can still process the button press and show Amazon search briefly.
 
 1. Enable **VoiceInputBridge Smart Return** under Accessibility. If Fire OS has no service picker, use the ADB steps below.
-2. In VoiceInputBridge, press **Insertion** until it shows **Universal Smart Return**.
+2. In VoiceInputBridge, choose **Insertion → Universal Smart Return**.
 3. Focus the field and select the LeanKey microphone. Hold Alexa while speaking, then release. Wait for insertion without navigating.
 
 | Field tested on Fire TV | Result |
@@ -94,7 +102,7 @@ To turn off automation, choose **Automatic**. To revoke access, disable the serv
 
 Use this mode when Alexa opens Amazon search and the original app loses keyboard focus.
 
-1. Open VoiceInputBridge and select **Insertion** to switch from **Automatic** to **Two-step**. The setting applies to all LeanKey fields.
+1. Open VoiceInputBridge and choose **Insertion → Two-step**. The setting applies to all LeanKey fields.
 2. Select the LeanKey microphone and dictate with Alexa as usual. The first request holds the transcript instead of inserting it.
 3. Return to the app and focus the intended field. Press only the LeanKey microphone within 45 seconds. The next request receives the held text once, without recording or sending audio again.
 

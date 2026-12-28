@@ -19,12 +19,12 @@ Use **Update only** to keep the current service settings or **Send API key only*
 
 ## Dictation models
 
-Select a provider and save its key. Open **Model** to choose a model for both **Test voice** and LeanKey. The app remembers each provider separately.
+Choose **Provider**, then **API key → Save key**. Open **Model** to choose a model for both **Test voice** and LeanKey. The app remembers each provider separately.
 
 - **GroqCloud** lists active multilingual Whisper Large models. Start with Turbo for speed.
 - **Gemini** lists Flash, Flash Lite and Pro models with `generateContent`. Compatibility is estimated from model names and methods. Check access with **Test voice**. Provider quotas and pricing vary.
 
-Opening settings or selecting a provider loads its catalog when missing or older than 24 hours. **Refresh models** checks immediately. A failed refresh keeps the last list or the built-in default. If a successful refresh drops your model, the app selects the default when available, otherwise the first match. Replacing or removing a key resets that provider’s list and choice.
+Opening settings or selecting a provider loads its catalog when missing or older than 24 hours. **Model → Refresh models** checks immediately. A failed refresh keeps the last list or the built-in default. If a successful refresh drops your model, the app selects the default when available, otherwise the first match. Replacing or removing a key resets that provider’s list and choice.
 
 ## Uninstall
 
@@ -128,7 +128,7 @@ adb -s "$tv" shell pm grant "$kb" android.permission.WRITE_EXTERNAL_STORAGE
 adb -s "$tv" shell am start -n "$app/.Home"
 ```
 
-On the TV, choose your provider, enter the API key, select **Save key** and choose **Dictation language**. Select **Test voice → Start**, hold Alexa, speak, release and select **Use text**. Check the transcript. The provider receives audio and Alexa may also process it. [Privacy](docs/privacy.md)
+On the TV, select **Provider**, open **API key**, enter your key, select **Save key** and choose **Dictation language**. Select **Test voice → Start**, hold Alexa, speak, release and select **Use text**. Check the transcript. The provider receives audio and Alexa may also process it. [Privacy](docs/privacy.md)
 
 **5. Enable dictation.** This changes the default Android recognition service. Other speech clients may stop working because VoiceInputBridge accepts only LeanKey.
 
@@ -180,7 +180,7 @@ adb -s "$tv" shell settings get secure enabled_accessibility_services
 adb -s "$tv" shell settings get secure accessibility_enabled
 ```
 
-In VoiceInputBridge, press **Insertion** until **Universal Smart Return** appears.
+In VoiceInputBridge, choose **Insertion → Universal Smart Return**.
 
 ## Test and disconnect
 
