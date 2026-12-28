@@ -1,3 +1,4 @@
+// © Murr · https://github.com/vtstv
 package com.vtstv.voiceinputbridge;
 
 import android.app.Notification;
@@ -157,7 +158,8 @@ public class Dictation extends RecognitionService {
               "Hold Alexa and speak  ·  " + Language.label(language) + "  ·  " + provider,
               Toast.LENGTH_SHORT)
           .show();
-      new Thread(() -> listen(s, google, key, language)).start();
+      String model = Models.selected(prefs, google);
+      new Thread(() -> listen(s, google, key, language, model)).start();
     } catch (Exception e) {
       cancel();
       try {
@@ -167,7 +169,7 @@ public class Dictation extends RecognitionService {
     }
   }
 
-  private void listen(Session s, boolean google, String key, String language) {
+  private void listen(Session s, boolean google, String key, String language, String model) {
     try {
       byte[] wav =
           s.mic.read(
@@ -182,7 +184,7 @@ public class Dictation extends RecognitionService {
       s.client.endOfSpeech();
       String text;
       try {
-        text = s.cloud.transcribe(google, key, wav, language);
+        text = s.cloud.transcribe(google, key, wav, language, model);
       } finally {
         Arrays.fill(wav, (byte) 0);
       }

@@ -1,3 +1,4 @@
+// © Murr · https://github.com/vtstv
 package com.vtstv.voiceinputbridge;
 
 // Accessed on the main thread. No clipboard or persistent storage.

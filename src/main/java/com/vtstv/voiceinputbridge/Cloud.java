@@ -1,3 +1,4 @@
+// © Murr · https://github.com/vtstv
 package com.vtstv.voiceinputbridge;
 
 import android.util.Base64;
@@ -38,10 +39,11 @@ final class Cloud {
     return s.getBytes(StandardCharsets.UTF_8);
   }
 
-  String transcribe(boolean google, String key, byte[] wav, String language) throws Exception {
+  String transcribe(boolean google, String key, byte[] wav, String language, String model) throws Exception {
+    if (!Models.suitable(google, model)) throw new IOException();
     String endpoint =
         google
-            ? "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent"
+            ? "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
             : "https://api.groq.com/openai/v1/audio/transcriptions";
     HttpsURLConnection c = (HttpsURLConnection) new URL(endpoint).openConnection();
     active = c;
@@ -85,7 +87,7 @@ final class Cloud {
         out.write(
             utf(
                 field
-                    + "model\"\r\n\r\nwhisper-large-v3-turbo\r\n"
+                    + "model\"\r\n\r\n" + model + "\r\n"
                     + Language.groqField(field, language)
                     + field
                     + "file\"; filename=\"speech.wav\"\r\nContent-Type: audio/wav\r\n\r\n"));

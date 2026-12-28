@@ -1,3 +1,4 @@
+// © Murr · https://github.com/vtstv
 package com.vtstv.voiceinputbridge;
 
 import android.app.*;
@@ -146,8 +147,7 @@ abstract class Page extends Activity {
     if (input != null) {
       cipher.init(Cipher.ENCRYPT_MODE, key);
       byte[] encrypted = cipher.doFinal(Cloud.utf(input));
-      if (!prefs
-          .edit()
+      if (!Models.clear(prefs.edit(), provider.equals("Gemini"))
           .putString(
               alias,
               Base64.encodeToString(cipher.getIV(), 2) + "." + Base64.encodeToString(encrypted, 2))

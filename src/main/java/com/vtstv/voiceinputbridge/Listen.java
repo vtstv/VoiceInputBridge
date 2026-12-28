@@ -1,3 +1,4 @@
+// © Murr · https://github.com/vtstv
 package com.vtstv.voiceinputbridge;
 
 import android.content.*;
@@ -150,7 +151,7 @@ public class Listen extends Page {
           main.setText("Please wait");
         });
     try {
-      String phrase = cloud.transcribe(google, key, audio, language());
+      String phrase = cloud.transcribe(google, key, audio, language(), Models.selected(prefs, google));
       if (phrase.isEmpty()) {
         fail("No speech detected.");
         return;

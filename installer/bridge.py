@@ -1,3 +1,4 @@
+# © Murr · https://github.com/vtstv
 """Device setup over an explicitly selected, authorized ADB connection."""
 import hashlib
 import ipaddress

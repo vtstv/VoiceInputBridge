@@ -1,3 +1,4 @@
+# © Murr · https://github.com/vtstv
 #requires -Version 5.1
 param([Parameter(Mandatory)][string]$Destination)
 $ErrorActionPreference = 'Stop'

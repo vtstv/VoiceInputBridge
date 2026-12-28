@@ -12,7 +12,9 @@
 
 **Test voice** sends audio after you select Start and finish speaking. **Use text** confirms the transcript after upload. Cancelling after upload cannot recall the request.
 
-| Provider | Model | Destination |
+**Model discovery** sends an authenticated HTTPS request to the selected provider when its catalog is missing, expires or is refreshed manually. It sends no recording or transcript. The app stores model IDs, the selected ID and the last successful refresh time in private preferences. Catalog discovery does not test inference or check billing.
+
+| Provider | Default model | Destination |
 | --- | --- | --- |
 | GroqCloud | `whisper-large-v3-turbo` | `api.groq.com` |
 | Gemini | `gemini-3.1-flash-lite` | `generativelanguage.googleapis.com` |

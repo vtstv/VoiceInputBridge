@@ -1,3 +1,4 @@
+// © Murr · https://github.com/vtstv
 package com.vtstv.voiceinputbridge;
 
 import android.app.AlertDialog;
@@ -12,15 +13,20 @@ import java.util.List;
 public class Home extends Page {
   private KeyImport pairing;
   TextView status;
-  Button languageButton, modeButton;
+  Button languageButton, modeButton, modelButton, reload;
+  private Thread loading;
+  private String attempted;
   EditText entry, search;
 
   protected void onCreate(Bundle b) {
     super.onCreate(b);
     status = text("", 25, WHITE);
     LinearLayout providers = row();
-    button(providers, "GroqCloud  /  Whisper", v -> choose(false));
-    button(providers, "Gemini  /  Flash Lite", v -> choose(true));
+    button(providers, "GroqCloud", v -> choose(false));
+    button(providers, "Gemini", v -> choose(true));
+    LinearLayout models = row();
+    modelButton = button(models, "", v -> pickModel());
+    reload = button(models, "Refresh models", v -> loadModels(true));
     LinearLayout options = row();
     languageButton = button(options, "", v -> pickLanguage());
     modeButton =
@@ -55,7 +61,7 @@ public class Home extends Page {
         v -> {
           entry.setText("");
           Dictation.clearPending();
-          prefs.edit().remove("mur." + provider()).apply();
+          Models.clear(prefs.edit(), google).remove("mur." + provider()).apply();
           refresh();
         });
     Button test =
@@ -165,7 +171,90 @@ public class Home extends Page {
     dialog.getListView().setSelection(current);
   }
 
+  private void pickModel() {
+    boolean g = google;
+    List<String> ids = Models.options(prefs, g);
+    int current = ids.indexOf(Models.selected(prefs, g));
+    AlertDialog dialog = new AlertDialog.Builder(this)
+        .setTitle(provider() + " dictation model")
+        .setSingleChoiceItems(ids.toArray(new String[0]), current, (d, i) -> {
+          d.dismiss();
+          if (google != g || !Models.options(prefs, g).contains(ids.get(i))) {
+            toast("Model list changed. Select again.");
+            return;
+          }
+          Dictation.clearPending();
+          prefs.edit().putString(Models.prefix(g) + "selected", ids.get(i)).apply();
+          refresh();
+          modelButton.requestFocus();
+        }).create();
+    dialog.show();
+    dialog.getListView().requestFocus();
+    dialog.getListView().setSelection(current);
+  }
+
+  private void loadModels(boolean manual) {
+    boolean g = google;
+    String name = provider();
+    String credential = prefs.getString("mur." + name, "");
+    String prefix = Models.prefix(g);
+    if (!credential.equals(attempted)) {
+      if (loading != null) loading.interrupt();
+      loading = null;
+      attempted = null;
+      reload.setText("Refresh models");
+    }
+    if (credential.isEmpty()) {
+      if (manual) toast("Save your API key first.");
+      return;
+    }
+    if (loading != null) return;
+    if (!manual && (credential.equals(attempted)
+        || Models.fresh(System.currentTimeMillis(), prefs.getLong(prefix + "time", 0)))) return;
+    attempted = credential;
+    reload.setText("Loading models…");
+    loading = new Thread(() -> {
+      Thread job = Thread.currentThread();
+      List<String> found = null;
+      try {
+        found = Models.fetch(g, Page.vault(prefs, name, null));
+      } catch (Exception ignored) {
+        // Keep the last complete catalog on network, account or parsing errors.
+      }
+      List<String> ids = found;
+      runOnUiThread(() -> {
+        if (loading != job || isDestroyed() || isFinishing()) return;
+        loading = null;
+        reload.setText("Refresh models");
+        if (g != google || !credential.equals(prefs.getString("mur." + name, ""))) return;
+        if (ids == null) {
+          toast("Could not refresh models. Check your key or connection.");
+          return;
+        }
+        String previous = Models.selected(prefs, g);
+        String selected = ids.contains(previous) ? previous : ids.get(0);
+        prefs.edit().putString(prefix + "list", TextUtils.join(",", ids))
+            .putLong(prefix + "time", System.currentTimeMillis())
+            .putString(prefix + "selected", selected).apply();
+        android.util.Log.i("VoiceInputBridge", name + " models loaded: " + ids.size());
+        if (!selected.equals(previous)) toast("Model unavailable. Selected " + selected);
+        else if (manual) toast("Models updated.");
+        refresh();
+      });
+    });
+    loading.start();
+  }
+
+  @Override
+  protected void onDestroy() {
+    if (loading != null) loading.interrupt();
+    loading = null;
+    super.onDestroy();
+  }
+
   void refresh() {
+    modelButton.setText("Model   /   " + Models.selected(prefs, google));
+    loadModels(false);
     modeButton.setText(
         "Insertion   /   "
             + (prefs.getBoolean(SmartReturn.PREF, false)

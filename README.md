@@ -13,9 +13,18 @@ No terminal required. Use the Linux or Windows installer from the release files.
 3. Enter the TV address. If LeanKey is missing, click **Get LeanKey** and select its APK. Use **Install and configure** for initial setup. Select **Smart Return** only if you want to grant screen and navigation access.
 4. Choose [GroqCloud](https://console.groq.com/keys) or [Gemini](https://aistudio.google.com/apikey). Enter the key in the masked field or leave it blank to set it on TV later. Click **Continue**. Approve debugging on the TV and confirm the device on your computer.
 5. For key transfer, compare the pairing codes. Only accept matching codes, then select **Save key** on Fire TV. Cancel to leave the existing key unchanged. No API key belongs in a command, issue or log.
-6. On the TV, choose **Dictation language**. If you enabled Smart Return, choose **Insertion → Universal Smart Return**. [Test dictation](#test-and-disconnect) and turn off ADB Debugging.
+6. On the TV, choose **Model** and **Dictation language**. If you enabled Smart Return, choose **Insertion → Universal Smart Return**. [Test dictation](#test-and-disconnect) and turn off ADB Debugging.
 
 Use **Update only** to keep the current service settings or **Send API key only** to change credentials. **Restore settings** restores the last keyboard, recognition and accessibility selections during the current session. Installed apps, permissions and saved keys remain. [Installer details](docs/installer.md)
+
+## Dictation models
+
+Select a provider and save its key. Open **Model** to choose a model for both **Test voice** and LeanKey. The app remembers each provider separately.
+
+- **GroqCloud** lists active multilingual Whisper Large models. Start with Turbo for speed.
+- **Gemini** lists Flash, Flash Lite and Pro models with `generateContent`. Compatibility is estimated from model names and methods. Check access with **Test voice**. Provider quotas and pricing vary.
+
+Opening settings or selecting a provider loads its catalog when missing or older than 24 hours. **Refresh models** checks immediately. A failed refresh keeps the last list or the built-in default. If a successful refresh drops your model, the app selects the default when available, otherwise the first match. Replacing or removing a key resets that provider’s list and choice.
 
 ## Uninstall
 

@@ -1,3 +1,4 @@
+# © Murr · https://github.com/vtstv
 """VoiceInputBridge setup for Linux and Windows. No saved form data."""
 import os
 import queue
@@ -119,6 +120,16 @@ class Setup:
         self.action.trace_add("write", self.select_task)
         self.enable()
         window.after(70, self.poll)
+
+        credit = ttk.Frame(box)
+        credit.grid(row=11, column=0, columnspan=3, sticky="w", pady=(12, 0))
+        ttk.Label(credit, text="© Murr · ").pack(side="left")
+        url = "https://github.com/vtstv"
+        link = ttk.Label(credit, text=url, foreground="#086456", cursor="hand2",
+                         font=("Segoe UI", 10, "underline"), takefocus=True)
+        link.pack(side="left")
+        for event in ("<Button-1>", "<Return>", "<space>"):
+            link.bind(event, lambda _: webbrowser.open(url))
 
     def select_task(self, *_):
         self.enable()

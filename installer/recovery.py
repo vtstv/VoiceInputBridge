@@ -1,3 +1,4 @@
+# © Murr · https://github.com/vtstv
 """Local installation records and conservative, retryable removal."""
 import hashlib
 import json

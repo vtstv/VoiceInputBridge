@@ -1,3 +1,4 @@
+# © Murr · https://github.com/vtstv
 #requires -Version 5.1
 param(
     [string]$Sdk = $env:ANDROID_HOME,
@@ -44,6 +45,7 @@ function Invoke-AndroidBuild {
     Invoke-BuildTool javac ($flags + @("$work/classes;$android",'-d',"$work/test") + $tests)
     Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.WavTest')
     Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.LanguageTest')
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.ModelsTest')
     Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.PendingTextTest')
     Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.FieldPolicyTest')
 

@@ -1,3 +1,4 @@
+# © Murr · https://github.com/vtstv
 """No device required. Exercise recovery across separate wizard sessions."""
 from pathlib import Path
 import tempfile

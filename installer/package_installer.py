@@ -1,3 +1,4 @@
+# © Murr · https://github.com/vtstv
 """Package the Tk wizard with a verified release APK on the target OS."""
 import hashlib
 from pathlib import Path

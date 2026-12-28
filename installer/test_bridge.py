@@ -1,3 +1,4 @@
+# © Murr · https://github.com/vtstv
 """Run with python -m unittest discover -s installer."""
 import secrets
 import unittest
