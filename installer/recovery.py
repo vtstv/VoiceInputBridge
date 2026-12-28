@@ -1,0 +1,213 @@
+"""Local installation records and conservative, retryable removal."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import tempfile
+
+from bridge import ACCESS, APP, IME, KB, SERVICE, SMART, VOICE, SetupError
+
+DEFAULT = "default_input_method"
+ENABLED = "accessibility_enabled"
+PERMISSIONS = ("RECORD_AUDIO", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE")
+SMART_NAMES = (SMART, APP + "/" + APP + ".SmartReturn")
+VOICE_NAMES = (SERVICE, APP + "/" + APP + ".Dictation")
+
+
+def record_path(tv):
+    user = tv.shell("am", "get-current-user")
+    if user != "0":
+        raise SetupError("Switch to the primary Fire TV user before managing installation.")
+    identity = tv.setting("android_id")
+    if not re.fullmatch(r"[a-fA-F0-9]{8,32}", identity):
+        raise SetupError("Cannot identify this TV safely. Check ADB authorization.")
+    digest = hashlib.sha256((APP + ":" + identity).encode()).hexdigest()
+    base = os.getenv("LOCALAPPDATA") if os.name == "nt" else os.getenv("XDG_STATE_HOME")
+    directory = Path(base) if base else Path.home() / ".local" / "state"
+    return directory / "VoiceInputBridge" / "recovery" / (digest + ".json")
+
+
+def installation(tv, package):
+    if not tv.installed(package):
+        return None
+    info = tv.shell("dumpsys", "package", package)
+    match = re.search(r"firstInstallTime=([^\r\n]+)", info)
+    if not match:
+        raise SetupError("Cannot verify the app installation on this TV.")
+    return hashlib.sha256(match[1].strip().encode()).hexdigest()
+
+
+def read_record(path):
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if data.get("schema") != 1 or not isinstance(data["changes"], dict):
+            raise ValueError()
+        for name, value in data["changes"].items():
+            if name not in (DEFAULT, ENABLED, ACCESS, VOICE) or not re.fullmatch(
+                    r"[a-zA-Z0-9._/:$-]*", value):
+                raise ValueError()
+        if not isinstance(data["grants"], list) or not all(
+                perm in PERMISSIONS for perm in data["grants"]):
+            raise ValueError()
+        return data
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        raise SetupError("Recovery file unreadable. Check the local backup before continuing.") from None
+
+
+class Record:
+    def __init__(self, path, data):
+        self.path = path
+        self.data = data
+
+    def save(self):
+        self.path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False,
+                                         dir=self.path.parent) as tmp:
+            json.dump(self.data, tmp)
+        os.replace(tmp.name, self.path)
+
+    @classmethod
+    def begin(cls, tv):
+        path = record_path(tv)
+        data = read_record(path)
+        app_id = installation(tv, APP)
+        keyboard_id = installation(tv, KB)
+        if data and data.get("app") != app_id:
+            raise SetupError("Installation changed. Review the recovery file before a new setup.")
+        if data and data.get("keyboard") != keyboard_id:
+            raise SetupError("LeanKey changed. Review the recovery file before a new setup.")
+        if not data:
+            data = dict(schema=1, app=app_id, keyboard=keyboard_id, installed_keyboard=False,
+                        changes={}, grants=[], enabled_keyboard=False,
+                        original_ime=tv.setting(DEFAULT),
+                        ime_enabled=IME in tv.shell("ime", "list", "-s").splitlines())
+        record = cls(path, data)
+        record.save()
+        return record
+
+    def installed(self, tv, package):
+        stamp = installation(tv, package)
+        if not stamp:
+            raise SetupError("Could not verify installation.")
+        if package == APP:
+            self.data["app"] = stamp
+        elif package == KB:
+            self.data.update(keyboard=stamp, installed_keyboard=True)
+            if tv.setting(DEFAULT) == IME and self.data["original_ime"] != IME:
+                self.change(DEFAULT, self.data["original_ime"])
+        self.save()
+
+    def change(self, name, previous):
+        if name == ACCESS and previous not in ("", "null"):
+            previous = "occupied"
+        self.data["changes"].setdefault(name, previous)
+        self.save()
+
+    def grant(self, permission):
+        name = permission.removeprefix("android.permission.")
+        if name in PERMISSIONS and name not in self.data["grants"]:
+            self.data["grants"].append(name)
+            self.save()
+
+    def enabled(self):
+        if not self.data["ime_enabled"]:
+            self.data["enabled_keyboard"] = True
+            self.save()
+
+
+def remove_package(tv, package):
+    if not tv.installed(package):
+        return
+    result = tv.shell("pm", "uninstall", "--user", "0", package)
+    if "Success" not in result or tv.installed(package):
+        raise SetupError("Removal incomplete. Reconnect and retry Uninstall.")
+
+
+def detach(tv, changes):
+    if tv.setting(VOICE) in VOICE_NAMES:
+        previous = changes.get(VOICE, "null")
+        tv.write(VOICE, previous if previous not in VOICE_NAMES else "null")
+    current = tv.setting(ACCESS)
+    entries = current.split(":")
+    remaining = [entry for entry in entries if entry and entry not in SMART_NAMES]
+    if any(entry in SMART_NAMES for entry in entries):
+        original = changes.get(ACCESS, "null")
+        empty = "" if original == "" else "null"
+        tv.write(ACCESS, ":".join(remaining) if remaining else empty)
+    if tv.setting(ACCESS) in ("", "null") and tv.setting(ENABLED) == "1":
+        if changes.get(ENABLED) in ("0", "null", ""):
+            tv.write(ENABLED, changes[ENABLED])
+
+
+def restore_keyboard(tv, data, remove):
+    previous = data["changes"].get(DEFAULT)
+    if tv.setting(DEFAULT) == IME and previous and previous != IME:
+        if previous not in tv.shell("ime", "list", "-s").splitlines():
+            raise SetupError("The previous keyboard is unavailable. Select another one on TV first.")
+        tv.shell("ime", "set", "'" + previous + "'")
+        if tv.setting(DEFAULT) != previous:
+            raise SetupError("Choose another keyboard on the TV before continuing.")
+    if remove:
+        if tv.setting(DEFAULT) == IME:
+            raise SetupError("Select another keyboard on the TV before removing LeanKey.")
+        remove_package(tv, KB)
+        return
+    if data.get("enabled_keyboard") and tv.setting(DEFAULT) != IME:
+        if IME in tv.shell("ime", "list", "-s").splitlines():
+            tv.shell("ime", "disable", IME)
+            if IME in tv.shell("ime", "list", "-s").splitlines():
+                raise SetupError("LeanKey is still enabled. Review keyboards on the TV.")
+    for name in data["grants"]:
+        permission = "android.permission." + name
+        marker = permission + ": granted=true"
+        if marker in tv.shell("dumpsys", "package", KB):
+            tv.shell("pm", "revoke", KB, permission)
+            if marker in tv.shell("dumpsys", "package", KB):
+                raise SetupError("Check LeanKey permissions on the TV and retry.")
+
+
+def uninstall(tv, model, confirm):
+    path = record_path(tv)
+    data = read_record(path)
+    app_id = installation(tv, APP)
+    if not app_id and not data:
+        if tv.setting(VOICE) not in VOICE_NAMES and not any(
+                name in tv.setting(ACCESS).split(":") for name in SMART_NAMES):
+            return "VoiceInputBridge is already absent."
+    matched = bool(data and data.get("app") == app_id)
+    keyboard_id = installation(tv, KB) if matched else None
+    known_kb = bool(keyboard_id and keyboard_id == data.get("keyboard"))
+    prompt = ("Uninstall VoiceInputBridge from " + model + "?\n\n"
+              "This deletes its local API keys, preferences and data. "
+              "Cloud accounts and provider keys are not revoked.\n\n")
+    if matched:
+        prompt += "Restore recorded selections where they are still active."
+        if known_kb:
+            prompt += " Undo LeanKey permissions and enablement added by setup."
+        else:
+            prompt += " LeanKey has changed or is absent. Its settings will be left alone."
+    else:
+        prompt += ("No matching setup record. Only VoiceInputBridge and its active service "
+                   "entries will be removed. Previous defaults cannot be recovered. "
+                   "LeanKey and other accessibility services will be kept.")
+    if not confirm(prompt):
+        return "Uninstall cancelled. No changes were made."
+    remove_kb = bool(known_kb and data.get("installed_keyboard") is True and confirm(
+        "Setup also installed LeanKey. Delete LeanKey and its data too?\n\n"
+        "Choose No to keep the keyboard."))
+    if record_path(tv) != path or installation(tv, APP) != app_id:
+        raise SetupError("Device or installation changed. Reconnect to the intended TV.")
+    if known_kb and installation(tv, KB) != keyboard_id:
+        raise SetupError("LeanKey changed during confirmation. Retry Uninstall.")
+    if known_kb:
+        restore_keyboard(tv, data, remove_kb)
+    detach(tv, data["changes"] if matched else {})
+    remove_package(tv, APP)
+    if matched:
+        path.unlink(missing_ok=True)
+    return ("VoiceInputBridge removed. " +
+            ("LeanKey removed. " if remove_kb else "LeanKey was not removed. ") +
+            ("Recorded changes processed." if matched else "No previous defaults were available."))

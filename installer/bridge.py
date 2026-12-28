@@ -80,6 +80,8 @@ def encrypt(data, provider, key):
 
 
 class Device:
+    record = None
+
     def __init__(self, adb, ip):
         self.adb = str(adb)
         self.serial = destination(ip)
@@ -149,6 +151,8 @@ class Device:
     def change(self, name, value):
         before = self.setting(name)
         if before != value:
+            if self.record:
+                self.record.change(name, before)
             self.undo.append((name, before, value))
             self.write(name, value)
 
@@ -186,8 +190,14 @@ class Device:
                     self.shell("pm", "grant", package, perm)
                     if perm + ": granted=true" not in self.shell("dumpsys", "package", package):
                         raise SetupError("Could not grant " + name)
+                    if self.record and package == KB:
+                        self.record.grant(perm)
         if before != IME:
+            if self.record:
+                self.record.change("default_input_method", before)
             self.shell("ime", "enable", IME)
+            if self.record:
+                self.record.enabled()
             self.undo.append(("default_input_method", before, IME))
             self.shell("ime", "set", IME)
             if self.setting("default_input_method") != IME:
@@ -195,6 +205,8 @@ class Device:
         self.change(VOICE, SERVICE)
         if smart:
             initial = self.setting(ACCESS)
+            if self.record and self.setting("accessibility_enabled") != "1":
+                self.record.change("accessibility_enabled", self.setting("accessibility_enabled"))
             entries = [] if initial in ("", "null") else initial.split(":")
             if self.setting(ACCESS) != initial:
                 raise SetupError("Accessibility settings changed. Retry setup.")

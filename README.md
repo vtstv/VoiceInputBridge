@@ -2,7 +2,7 @@
 
 Dictate into LeanKey on Fire TV with the Alexa Voice Remote. Universal Smart Return can close Amazon search and insert the transcript in the original field.
 
-[Desktop installer](#desktop-installer) · [Linux](#linux) · [Windows](#windows) · [Manual setup](#install) · [Update](#update) · [Troubleshooting](docs/setup.md#troubleshooting)
+[Desktop installer](#desktop-installer) · [Uninstall](#uninstall) · [Linux](#linux) · [Windows](#windows) · [Manual setup](#install) · [Update](#update) · [Troubleshooting](docs/setup.md#troubleshooting)
 
 ## Desktop installer
 
@@ -16,6 +16,17 @@ No terminal required. Use the Linux or Windows installer from the release files.
 6. On the TV, choose **Dictation language**. If you enabled Smart Return, choose **Insertion → Universal Smart Return**. [Test dictation](#test-and-disconnect) and turn off ADB Debugging.
 
 Use **Update only** to keep the current service settings or **Send API key only** to change credentials. **Restore settings** restores the last keyboard, recognition and accessibility selections during the current session. Installed apps, permissions and saved keys remain. [Installer details](docs/installer.md)
+
+## Uninstall
+
+1. Open the installer from the same computer and user account used for setup. Enable ADB Debugging on Fire TV and enter its IP address. No APK or API key is required.
+2. Select **Uninstall → Review removal**. Check the TV model and the recovery information. Cancel to leave the device unchanged.
+3. Confirm removal of VoiceInputBridge and its local keys. If the wizard installed LeanKey, it asks separately before deleting that keyboard and its data. Choose **No** to keep it.
+4. Check the active keyboard and services on TV. Turn off ADB Debugging if it was enabled only for setup.
+
+The wizard restores recorded defaults that still point to VoiceInputBridge or LeanKey, removes its Smart Return entry and reverses the LeanKey grants it added. Other accessibility services are preserved. Removing the app does not revoke keys at the provider.
+
+**Without a matching record**, including installations made before recovery tracking or on a different computer, the wizard removes only VoiceInputBridge and its own service references. It cannot infer prior defaults. [Recovery details](docs/installer.md#uninstall-and-recovery)
 
 ## Before you start
 

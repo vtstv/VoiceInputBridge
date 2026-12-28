@@ -11,6 +11,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from bridge import APP, KB, Device, SetupError
+from recovery import Record, uninstall
 
 FROZEN = getattr(sys, "frozen", False)
 HERE = Path(sys.executable if FROZEN else __file__).resolve().parent
@@ -94,7 +95,7 @@ class Setup:
             self.fields.append(menu)
 
         field(0, "Fire TV IP address", self.ip).focus_set()
-        choice(1, "Task", self.action, ["Install and configure", "Update only", "Send API key only"])
+        choice(1, "Task", self.action, ["Install and configure", "Update only", "Send API key only", "Uninstall"])
         field(2, "ADB executable", self.adb, True)
         field(3, "VoiceInputBridge APK", self.app, True)
         field(4, "LeanKey if missing", self.lean, True)
@@ -115,15 +116,30 @@ class Setup:
         self.undo.grid(row=10, column=0, sticky="w")
         self.go = ttk.Button(box, text="Continue", style="Main.TButton", command=self.start)
         self.go.grid(row=10, column=1, columnspan=2, sticky="ew", padx=(8, 0))
-        self.action.trace_add("write", lambda *_: self.enable())
+        self.action.trace_add("write", self.select_task)
         self.enable()
         window.after(70, self.poll)
+
+    def select_task(self, *_):
+        self.enable()
+        self.note.set({
+            "Uninstall": "Review removal before confirming. The app and its saved keys will be deleted. No APK is needed.",
+            "Update only": "Keep your keys, keyboard and service settings.",
+            "Send API key only": "Enter a key and compare the pairing codes before saving on TV.",
+            "Install and configure": "Choose trusted APKs. A recovery record will be saved on this computer.",
+        }[self.action.get()])
 
     def enable(self):
         for item in self.fields + [self.go]:
             item.state(["disabled" if self.busy else "!disabled"])
         self.undo.state(["!disabled" if self.previous and self.previous.undo and not self.busy
                          else "disabled"])
+        removing = self.action.get() == "Uninstall"
+        self.go.configure(text="Review removal" if removing else "Continue")
+        if removing:
+            self.key.set("")
+            for item in self.fields[4:]:
+                item.state(["disabled"])
         if self.action.get() == "Update only":
             self.key_entry.state(["disabled"])
         if self.action.get() != "Install and configure":
@@ -174,7 +190,7 @@ class Setup:
                 self.note.set(str(e))
                 return
         task = "Restore" if restore else self.action.get()
-        key = "" if task in ("Restore", "Update only") else self.key.get().strip()
+        key = "" if task in ("Restore", "Update only", "Uninstall") else self.key.get().strip()
         if task == "Send API key only" and not key:
             self.note.set("Enter an API key first.")
             return
@@ -205,6 +221,12 @@ class Setup:
         try:
             self.status("Connecting… Approve the debugging prompt on Fire TV.")
             model = device.connect()
+            if task == "Uninstall":
+                self.status("Checking the TV and local setup record…")
+                result = uninstall(device, model, self.confirm)
+                if not result.startswith("Uninstall cancelled") and self.previous and self.previous.serial == device.serial:
+                    self.previous = None
+                return
             if task == "Restore":
                 device.restore()
                 result = "Previous selections restored. Apps and permissions were kept."
@@ -224,11 +246,16 @@ class Setup:
             if not self.confirm(details):
                 result = "Cancelled. No changes were made."
                 return
+            if setup:
+                device.record = Record.begin(device)
             if setup or task == "Update only":
                 self.status("Installing the selected APKs…")
                 device.install(app, APP)
+                if setup:
+                    device.record.installed(device, APP)
                 if missing:
                     device.install(lean, KB)
+                    device.record.installed(device, KB)
             if setup:
                 self.status("Checking permissions and current services…")
                 if not self.previous or not self.previous.undo or self.previous.serial != device.serial:
@@ -260,6 +287,10 @@ class Setup:
             result += "Try the LeanKey microphone. Turn off ADB Debugging when finished."
         except SetupError as exc:
             result = str(exc)
+            if task == "Uninstall":
+                result += " Check the TV before retrying."
+        except OSError:
+            result = "Operation interrupted. Check local file access and the TV connection."
         except Exception:
             result = "Setup interrupted. Check the TV and retry. No API key was logged."
         finally:

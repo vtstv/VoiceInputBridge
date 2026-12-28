@@ -17,7 +17,22 @@ python installer/package_installer.py release/VERSION/VoiceInputBridge-VERSION.a
 
 The packaged installers are separate desktop binaries. The APK signature covers only the Android application. Verify checksums against a trusted release before running installers.
 
-## Recovery
+## Uninstall and recovery
+
+**Install and configure** saves a local record for the primary TV profile. Repeating setup on the same installation retains the original selections. **Update only** and **Send API key only** leave the record alone.
+
+| System | Recovery directory |
+| --- | --- |
+| Linux | `$XDG_STATE_HOME/VoiceInputBridge/recovery` or `~/.local/state/VoiceInputBridge/recovery` |
+| Windows | `%LOCALAPPDATA%\VoiceInputBridge\recovery` |
+
+**Restore settings** is a quick, current-session undo for service and keyboard selection. **Uninstall** works after restarting the installer. It deletes VoiceInputBridge for the primary user, including preferences and stored API keys. The operation does not downgrade an older copy or recover overwritten credentials. Previously installed keyboards are kept. Deleting a wizard-installed LeanKey requires a separate confirmation.
+
+The wizard checks the device and installation before using the record. It restores the prior input method only if LeanKey is still selected, and refuses to remove the active keyboard without an alternative. It preserves unrelated accessibility entries, including ones added later. It does not touch another active recognizer. An unrecognized installation falls back to removing VoiceInputBridge and clearing only its active service references.
+
+If removal is interrupted, reconnect and retry. A matching recovery record is deleted after successful removal. Manually enabled ADB Debugging and computer authorizations stay under your control in Fire TV settings.
+
+## Troubleshooting
 
 - **Connection failed** — check ADB Debugging, the IP address and any pending TV prompt. Close other pending setup windows.
 - **Codes differ** — cancel on both devices. Verify the TV and network before retrying.
