@@ -27,6 +27,12 @@ This is the alternative to the LeanKey microphone workflow. Select the stock Ama
 
 [Privacy and data flow](privacy.md) describes the recording trigger and limitations.
 
+## SmartTube native microphone
+
+In SmartTube Beta, open **Settings > Search > Voice search engine** and choose **External 1**. SmartTube requires its own microphone permission to be disabled for this mode. This is separate from the VoiceInputBridge microphone permission, which must remain enabled.
+
+Select SmartTube's microphone icon next to the search field. It should open VoiceInputBridge. Select **Start**, wait for **Mic ready**, hold Alexa while speaking, then release. Select **Use text** to return the transcript to SmartTube. This route opens the recognition dialog instead of the keyboard; the remote button still invokes Alexa. The dialog launch was verified on Fire TV; the full return-to-search flow has not yet been verified. To undo the change, select **System (preferred)** in SmartTube.
+
 ## LeanKey permissions
 
 These steps apply to LeanKey 6.1.23, package `org.liskovsoft.androidtv.rukeyboard`. Check the active keyboard and its current grants. Save the output for rollback.
