@@ -21,7 +21,6 @@ from recovery import Record, check_permissions, uninstall
 FROZEN = getattr(sys, "frozen", False)
 HERE = Path(sys.executable if FROZEN else __file__).resolve().parent
 TOOLS = "https://developer.android.com/tools/releases/platform-tools"
-KEYBOARD = "https://github.com/yuliskov/LeanKeyboard/releases"
 ADB = "adb.exe" if os.name == "nt" else "adb"
 
 
@@ -133,23 +132,18 @@ class Setup:
         choice(1, "Task", self.action, local_state.TASKS)
         field(2, "ADB executable", self.adb, True)
         field(3, "VoiceInputBridge APK", self.app, True)
-        field(4, "LeanKey if missing", self.lean, True)
         links = ttk.Frame(box)
         links.grid(row=5, column=1, columnspan=2, sticky="w")
-        for text, url in (("Get Platform Tools", TOOLS), ("Get LeanKey", KEYBOARD)):
-            ttk.Button(links, text=text, command=lambda u=url: webbrowser.open(u)).pack(
-                side="left", padx=(0, 6), pady=4)
+        ttk.Button(links, text="Get Platform Tools", command=lambda: webbrowser.open(TOOLS)).pack(
+            side="left", padx=(0, 6), pady=4)
         choice(6, "Provider", self.provider, ["GroqCloud", "Gemini"])
         self.key_entry = field(7, "API key (optional)", self.key, secret=True)
         modes = ttk.Frame(box)
         modes.grid(row=8, column=0, columnspan=3, sticky="w", pady=7)
-        self.amazon_button = ttk.Checkbutton(modes, text="Use Amazon keyboard (beta)",
-                                             variable=self.amazon, command=self.select_keyboard_mode)
-        self.amazon_button.pack(anchor="w", pady=(0, 3))
         self.smart_button = ttk.Checkbutton(modes, text="Enable Smart Return accessibility access",
                                             variable=self.smart)
         self.smart_button.pack(anchor="w")
-        self.fields.extend((self.amazon_button, self.smart_button))
+        self.fields.append(self.smart_button)
         ttk.Label(box, textvariable=self.note, wraplength=540, foreground="#245d70",
                   justify="left").grid(row=9, column=0, columnspan=3, sticky="ew", pady=9)
         self.undo = ttk.Button(box, text="Restore settings", command=lambda: self.start(True))
@@ -305,19 +299,16 @@ class Setup:
         else:
             self.undo.grid()
         if self.bundled:
-            for item in self.fields[4:6]:
+            for item in self.fields[3:5]:
                 item.state(["disabled"])
         if removing or checking:
             self.key.set("")
-            for item in self.fields[4:]:
+            for item in self.fields[3:]:
                 item.state(["disabled"])
         if self.action.get() == "Update only":
             self.key.set("")
             self.key_entry.state(["disabled"])
         if self.action.get() != "Install and configure" or self.busy:
-            self.amazon_button.state(["disabled"])
-            self.smart_button.state(["disabled"])
-        elif self.amazon.get():
             self.smart_button.state(["disabled"])
 
     def exit(self):
@@ -454,9 +445,7 @@ class Setup:
             amazon = setup and amazon
             if amazon and device.setting("default_input_method") not in AMAZON_KEYBOARDS:
                 raise SetupError(tr("Select the Amazon keyboard on Fire TV before using this setup option."))
-            missing = setup and not amazon and not device.installed(KB)
-            if missing and not lean:
-                raise SetupError(tr("LeanKey is missing. Download its APK and select it with Browse."))
+            missing = False
             if not setup and not device.installed(APP):
                 raise SetupError(tr("Install VoiceInputBridge first."))
             details = tr("{task} on {model}?").format(task=tr(task), model=model)
@@ -464,12 +453,8 @@ class Setup:
                 details = tr("Save a new {provider} key on {model}? Confirm the code and replacement on the TV.").format(
                     provider=provider, model=model)
             if setup:
-                if amazon:
-                    details += tr("\n\nKeep the Amazon keyboard and recognition service. Grant VoiceInputBridge microphone and Smart Return accessibility access. The beta session is started manually on the TV.")
-                else:
-                    details += (tr("\n\nSelect LeanKey and VoiceInputBridge as defaults. Grant microphone "
-                                "and requested LeanKey storage access. Use only trusted APKs."))
-                if smart or amazon:
+                details += tr("\n\nGrant VoiceInputBridge microphone and Smart Return accessibility access.")
+                if smart:
                     details += tr("\n\nSmart Return can inspect fields and navigate windows.")
             if not self.confirm(details):
                 result = tr("Cancelled. No changes were made.")
@@ -517,15 +502,7 @@ class Setup:
             result = tr("Done. ")
             if setup and not key:
                 result += tr("Save your API key on the TV if needed. ")
-            if setup and amazon:
-                result += tr("Enable Amazon keyboard readiness on Fire TV. Turn off ADB Debugging when finished.")
-            else:
-                if setup and smart:
-                    result += tr("Choose Insertion → Universal Smart Return. ")
-                if setup:
-                    result += tr("Try the LeanKey microphone. Turn off ADB Debugging when finished.")
-                else:
-                    result += tr("Turn off ADB Debugging when finished.")
+            result += tr("Turn off ADB Debugging when finished.")
         except SetupError as exc:
             result = str(exc)
             if task == "Uninstall":

@@ -78,9 +78,9 @@
   <string name="waiting_remote">Warte auf Diktat per Fernbedienung</string>
   <string name="ready">Diktat bis zu 5 Minuten bereit</string>
   <string name="two_ready">Zweistufiger Modus bis zu 5 Minuten bereit</string>
-  <string name="return_field">Kehren Sie zum Feld zurück und drücken Sie innerhalb von 45 Sekunden das LeanKey-Mikrofon.</string>
+  <string name="return_field">Kehren Sie zum Feld zurück und drücken Sie innerhalb von 45 Sekunden das Mikrofon.</string>
   <string name="stopped">Intelligente Rückkehr gestoppt. Prüfen Sie das Feld und versuchen Sie es erneut.</string>
-  <string name="same_field">Drücken Sie innerhalb von 45 Sekunden im selben Feld das LeanKey-Mikrofon.</string>
+  <string name="same_field">Drücken Sie innerhalb von 45 Sekunden im selben Feld das Mikrofon.</string>
   <string name="browser">Öffnen Sie %1$s im Browser.</string>
   <string name="finish_send">Beenden und senden</string>
   <string name="permissions">Berechtigungen</string>
@@ -91,7 +91,7 @@
   <string name="read_files">Dateien lesen</string>
   <string name="write_files">Dateien schreiben</string>
   <string name="ask_mic">Mikrofon anfragen</string>
-  <string name="keyboard_settings">LeanKey-Einstellungen</string>
+  <string name="keyboard_settings">Tastatureinstellungen</string>
   <string name="desktop_check">Erlauben Sie den Zugriff in den Fire TV-Einstellungen. Falls das nicht möglich ist, wählen Sie „Berechtigungen prüfen“ im Installationsprogramm auf dem Computer.</string>
   <string name="check_updates">Nach Updates suchen</string>
   <string name="checking">Auf GitHub nach Updates suchen…</string>

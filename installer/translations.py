@@ -177,6 +177,9 @@ MESSAGES = {
     'Select LeanKey and VoiceInputBridge as defaults. Grant microphone and requested LeanKey storage access. Use only trusted APKs.': (
         'Будут выбраны LeanKey и VoiceInputBridge, предоставлен доступ к микрофону и запрошенный LeanKey доступ к хранилищу. Используйте только проверенные APK.',
         'LeanKey und VoiceInputBridge als Standard festlegen, Mikrofonzugriff und angeforderten Speicherzugriff für LeanKey erlauben. Verwenden Sie nur vertrauenswürdige APKs.'),
+    'Grant VoiceInputBridge microphone and Smart Return accessibility access.': (
+        'Предоставьте VoiceInputBridge доступ к микрофону и Smart Return в специальных возможностях.',
+        'Erlauben Sie VoiceInputBridge den Mikrofonzugriff und Smart Return in den Bedienungshilfen.'),
     'Smart Return can inspect fields and navigate windows.': (
         'Smart Return сможет читать поля и переключать окна.',
         'Smart Return kann Felder auslesen und zwischen Fenstern wechseln.'),

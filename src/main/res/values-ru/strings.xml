@@ -78,9 +78,9 @@
   <string name="waiting_remote">Ожидание диктовки с пульта</string>
   <string name="ready">Диктовка доступна до 5 минут</string>
   <string name="two_ready">Двухэтапная вставка доступна до 5 минут</string>
-  <string name="return_field">Вернитесь в поле и нажмите микрофон LeanKey в течение 45 секунд.</string>
+  <string name="return_field">Вернитесь в поле и нажмите микрофон в течение 45 секунд.</string>
   <string name="stopped">Умный возврат остановлен. Проверьте поле и повторите.</string>
-  <string name="same_field">Нажмите микрофон LeanKey в том же поле в течение 45 секунд.</string>
+  <string name="same_field">Нажмите микрофон в том же поле в течение 45 секунд.</string>
   <string name="browser">Откройте %1$s в браузере.</string>
   <string name="finish_send">Завершить и отправить</string>
   <string name="permissions">Разрешения</string>
@@ -91,7 +91,7 @@
   <string name="read_files">Чтение файлов</string>
   <string name="write_files">Запись файлов</string>
   <string name="ask_mic">Запросить микрофон</string>
-  <string name="keyboard_settings">Настройки LeanKey</string>
+  <string name="keyboard_settings">Настройки клавиатуры</string>
   <string name="desktop_check">Разрешите доступ в настройках Fire TV. Если это невозможно, выберите «Проверить разрешения» в установщике на компьютере.</string>
   <string name="check_updates">Проверить обновления</string>
   <string name="checking">Проверяем обновления на GitHub…</string>

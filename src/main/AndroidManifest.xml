@@ -3,8 +3,8 @@
 <manifest
   xmlns:android="http://schemas.android.com/apk/res/android"
   package="com.vtstv.voiceinputbridge"
-  android:versionCode="33"
-  android:versionName="1.17.1">
+  android:versionCode="34"
+  android:versionName="1.17.2">
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <uses-sdk

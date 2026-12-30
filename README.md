@@ -18,7 +18,7 @@ Requirements: Fire TV with Android-based Fire OS (Android 11/API 30 or later, no
 
 ## Dictate
 
-Open **any** safe empty text field (passwords, OTP, cards, API keys, system windows, and Alexa remain excluded), wait for **`VIB · Ready`**, then hold Alexa, speak and release. No extra keyboard (such as LeanKey) is required.
+Open **any** safe empty text field (passwords, OTP, cards, API keys, system windows, and Alexa remain excluded), wait for **`VIB · Ready`**, then hold Alexa, speak and release.
 
 **Always ready**, **Universal Smart Return**, and **SmartTube · Quick** are enabled by default and can be turned off anytime on Fire TV. Audio goes to your chosen provider; Alexa may also process it. [Privacy](docs/privacy.md)
 

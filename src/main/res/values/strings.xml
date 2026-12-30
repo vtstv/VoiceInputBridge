@@ -78,9 +78,9 @@
   <string name="waiting_remote">Waiting for dictation from the remote</string>
   <string name="ready">Dictation ready for up to 5 minutes</string>
   <string name="two_ready">Two-step mode ready for up to 5 minutes</string>
-  <string name="return_field">Return to the field and tap the LeanKey mic within 45 seconds.</string>
+  <string name="return_field">Return to the field and tap the microphone within 45 seconds.</string>
   <string name="stopped">Smart Return stopped. Check the field and try again.</string>
-  <string name="same_field">Tap the LeanKey mic in the same field within 45 seconds.</string>
+  <string name="same_field">Tap the microphone in the same field within 45 seconds.</string>
   <string name="browser">Open %1$s in a browser.</string>
   <string name="finish_send">Finish and send</string>
   <string name="permissions">Permissions</string>
@@ -91,7 +91,7 @@
   <string name="read_files">Read shared storage</string>
   <string name="write_files">Write shared storage</string>
   <string name="ask_mic">Request microphone</string>
-  <string name="keyboard_settings">LeanKey settings</string>
+  <string name="keyboard_settings">Keyboard settings</string>
   <string name="desktop_check">Allow access in Fire TV settings. If unavailable, use Check permissions in the desktop installer.</string>
   <string name="check_updates">Check for updates</string>
   <string name="checking">Checking GitHub for a newer release…</string>
