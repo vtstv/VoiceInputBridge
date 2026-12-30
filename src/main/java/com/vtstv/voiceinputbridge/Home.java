@@ -15,7 +15,7 @@ public class Home extends Page {
   private final Updates updates = new Updates(this);
   private Setting providerRow, keyRow, modelRow, languageRow, modeRow;
   private TextView notice;
-  private Button test, permissions, remote, remoteAlways;
+  private Button test, permissions, remote, remoteAlways, quickMode;
   private TextView keyboardTitle;
   private Thread loading;
   private String attempted;
@@ -133,7 +133,10 @@ public class Home extends Page {
       startActivityForResult(
           new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).setPackage(getPackageName()), 1);
     });
-    ((LinearLayout.LayoutParams) test.getLayoutParams()).rightMargin = 0;
+    quickMode = button(action, getString(R.string.quick_off), v -> toggleQuick());
+    quickMode.setSingleLine();
+    quickMode.setAutoSizeTextTypeUniformWithConfiguration(11, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+    ((LinearLayout.LayoutParams) quickMode.getLayoutParams()).rightMargin = 0;
     preview.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1));
     keyboardTitle = caption(preview, "LeanKey", 15, MINT);
     search = field(getString(R.string.keyboard), false);
@@ -238,7 +241,24 @@ public class Home extends Page {
         }).show();
   }
 
+  private void toggleQuick() {
+    if (prefs.getBoolean(QuickSearchPolicy.PREF, false)) {
+      prefs.edit().putBoolean(QuickSearchPolicy.PREF, false).apply();
+      keyboardMode();
+      return;
+    }
+    new AlertDialog.Builder(this).setTitle(R.string.quick_title)
+        .setMessage(getString(R.string.quick_warning, provider()))
+        .setNegativeButton(android.R.string.cancel, null)
+        .setPositiveButton(R.string.quick_enable, (d, i) -> {
+          prefs.edit().putBoolean(QuickSearchPolicy.PREF, true).apply();
+          keyboardMode();
+        }).show();
+  }
+
   private void keyboardMode() {
+    quickMode.setText(getString(prefs.getBoolean(QuickSearchPolicy.PREF, false)
+        ? R.string.quick_on : R.string.quick_off));
     boolean amazon = AmazonInput.selected(this);
     boolean always = prefs.getBoolean(AmazonInput.PREF_ALWAYS, false);
     keyboardTitle.setText(amazon ? getString(R.string.remote_title) : "LeanKey");

@@ -116,4 +116,10 @@
   <string name="remote_always_on">Immer bereit · An (ausschalten)</string>
   <string name="remote_always_enable">Immer bereit aktivieren</string>
   <string name="remote_always_warning">Die Einstellung bleibt bis zum Ausschalten aktiv, auch nach einem Neustart der App. Bereit erscheint nur in einem leeren unterstützten Suchfeld mit der Amazon-Tastatur. Eine passende Sprachaufnahme kann Audio an %1$s senden, auch wenn sie von einer anderen App gestartet wurde. Amazon kann Audio ebenfalls verarbeiten. Sprechen Sie keine vertraulichen Informationen, solange Bereit sichtbar ist. Die Einstellung lässt sich jederzeit in VoiceInputBridge ausschalten.</string>
+  <string name="quick_title">SmartTube-Schnellsuche</string>
+  <string name="quick_off">SmartTube · Aus</string>
+  <string name="quick_on">SmartTube · Schnell</string>
+  <string name="quick_manual">Manueller Modus</string>
+  <string name="quick_enable">Schnellsuche aktivieren</string>
+  <string name="quick_warning">Beim Auswählen des SmartTube-Beta-Mikrofons bereitet VoiceInputBridge die Aufnahme sofort vor. Auf die Mikrofonbereitschaft warten, Alexa gedrückt halten und loslassen, um Audio an %1$s zu senden und das Ergebnis automatisch zurückzugeben. Alexa kann Audio ebenfalls verarbeiten. Smart Return kann die Amazon-Suchergebnisse einmal schließen. Die Schnellsuche lässt sich jederzeit in VoiceInputBridge ausschalten.</string>
 </resources>

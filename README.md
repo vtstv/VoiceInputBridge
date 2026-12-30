@@ -27,6 +27,8 @@ Requirements: Fire TV with Android-based Fire OS (Android 11/API 30 or later, no
 
 **Always ready** requires 1.15.0+ and is off by default. Amazon mode is limited to tested search fields. Audio goes to your chosen provider; Alexa may also process it. [Privacy](docs/privacy.md)
 
+SmartTube Beta's native microphone can also use [quick search](docs/setup.md#smarttube-native-microphone) (1.16.0+), after a one-time confirmation.
+
 After setup, turn off ADB Debugging. The computer is no longer needed.
 
 ## Update

@@ -17,7 +17,7 @@ public class Listen extends Page {
   volatile boolean closed;
   final MicIndicator indicator = new MicIndicator();
   Capture capture = new Capture();
-  boolean busy, automatic, autoStartPending;
+  boolean busy, automatic, autoStartPending, quickPending, quickActive;
   String key = "", result;
 
   protected void onCreate(Bundle b) {
@@ -56,6 +56,7 @@ public class Listen extends Page {
       detail.setText(getString(R.string.first, provider()));
       main.setText(getString(R.string.settings));
     } else if (automatic && b == null) autoStartPending = true;
+    else if (b == null && quickCaller()) quickPending = true;
   }
 
   protected void onResume() {
@@ -65,6 +66,58 @@ public class Listen extends Page {
       android.util.Log.i("VoiceInputBridge", "LeanKey auto-start");
       go();
     }
+  }
+
+  private boolean quickCaller() {
+    ComponentName caller = getCallingActivity();
+    return caller != null && QuickSearchPolicy.caller(
+        getIntent().getAction(), caller.getPackageName(), caller.getClassName());
+  }
+
+  boolean quickEnabled() {
+    return quickCaller() && prefs.getBoolean(QuickSearchPolicy.PREF, false);
+  }
+
+  @Override public void onWindowFocusChanged(boolean focused) {
+    super.onWindowFocusChanged(focused);
+    if (focused && root != null) root.post(this::maybeQuick);
+  }
+
+  private void maybeQuick() {
+    if (!quickPending || closed || busy || !hasWindowFocus() || isFinishing()) return;
+    quickPending = false;
+    if (!quickCaller() || key.isEmpty()
+        || checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
+        || !SmartReturn.connected()) return;
+    if (!prefs.contains(QuickSearchPolicy.PREF)) {
+      new android.app.AlertDialog.Builder(this).setTitle(R.string.quick_title)
+          .setMessage(getString(R.string.quick_warning, provider()))
+          .setNegativeButton(R.string.quick_manual, (d, i) ->
+              prefs.edit().putBoolean(QuickSearchPolicy.PREF, false).apply())
+          .setPositiveButton(R.string.quick_enable, (d, i) -> {
+            prefs.edit().putBoolean(QuickSearchPolicy.PREF, true).apply();
+            quickPending = true;
+            root.post(this::maybeQuick);
+          }).show();
+      return;
+    }
+    if (!quickEnabled()) return;
+    if (!SmartReturn.beginQuick(this)) return;
+    quickActive = true;
+    android.util.Log.i("VoiceInputBridge", "Quick search auto-start");
+    go();
+  }
+
+  void quickFallback(String phrase) {
+    quickActive = false;
+    if (phrase == null || closed) return;
+    busy = false;
+    main.setEnabled(true);
+    result = phrase;
+    title.setText(getString(R.string.check_text));
+    detail.setText(phrase);
+    main.setText(getString(R.string.use));
+    main.requestFocus();
   }
 
   void returnText(String text) {
@@ -104,10 +157,11 @@ public class Listen extends Page {
     title.setText(getString(R.string.mic_starting));
     detail.setText(getString(R.string.waiting, provider()));
     main.setText(getString(R.string.finish_send));
-    if (automatic)
+    if (automatic || quickActive)
       detail.setText(
           getString(R.string.release_audio, provider()));
-    new Thread(this::runTest).start();
+    final boolean quick = quickActive;
+    new Thread(() -> runTest(quick)).start();
   }
 
   public void onRequestPermissionsResult(int r, String[] p, int[] a) {
@@ -126,13 +180,15 @@ public class Listen extends Page {
     post(
         () -> {
           busy = false;
+          SmartReturn.endQuick(this);
+          quickActive = false;
           title.setText(getString(R.string.retry));
           detail.setText(s);
           main.setText(getString(R.string.start, provider()));
         });
   }
 
-  void runTest() {
+  void runTest(boolean quick) {
     if (closed) return;
     byte[] audio;
     try {
@@ -150,7 +206,24 @@ public class Listen extends Page {
           : e instanceof Capture.Unclear ? R.string.unclear : R.string.mic));
       return;
     }
-    if (audio == null || closed) return;
+    if (audio == null) return;
+    if (closed) { Arrays.fill(audio, (byte) 0); return; }
+    if (quick) {
+      java.util.concurrent.FutureTask<Boolean> allowed = new java.util.concurrent.FutureTask<>(
+          () -> SmartReturn.mayUploadQuick(this));
+      try {
+        runOnUiThread(allowed);
+        if (!allowed.get(2, java.util.concurrent.TimeUnit.SECONDS) || closed) {
+          Arrays.fill(audio, (byte) 0);
+          post(this::finish);
+          return;
+        }
+      } catch (Exception unavailable) {
+        Arrays.fill(audio, (byte) 0);
+        post(this::finish);
+        return;
+      }
+    }
     android.util.Log.i("VoiceInputBridge", "Audio captured. Sending to " + provider());
     post(
         () -> {
@@ -170,6 +243,12 @@ public class Listen extends Page {
             if (automatic) {
               main.setEnabled(false);
               returnText(phrase);
+              return;
+            }
+            if (quick) {
+              busy = true;
+              main.setEnabled(false);
+              SmartReturn.completeQuick(this, phrase);
               return;
             }
             result = phrase;
@@ -192,6 +271,7 @@ public class Listen extends Page {
     if (!closed) {
       indicator.hide();
       closed = true;
+      SmartReturn.endQuick(this);
       capture.closed = true;
       cloud.cancel();
     }

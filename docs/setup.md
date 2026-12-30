@@ -33,6 +33,8 @@ In SmartTube Beta, open **Settings > Search > Voice search engine** and choose *
 
 Select SmartTube's microphone icon next to the search field. It should open VoiceInputBridge. Select **Start**, wait for **Mic ready**, hold Alexa while speaking, then release. If Alexa opens Amazon search, press Back once to return to the recognition dialog. Then select **Use text** to return the transcript to SmartTube. This complete flow was verified on Fire TV with SmartTube Beta 33.07 and VoiceInputBridge 1.15.0. If the unsupported-device message returns, check that **External 1** is still selected. To undo the change, select **System (preferred)** in SmartTube.
 
+In 1.16.0+, the first native SmartTube microphone request offers **Enable quick search**. Confirm once to use the quick flow by default: select the icon, wait for **Mic ready**, hold Alexa, then release. VoiceInputBridge returns the transcript to the original search request and can close a detected Amazon voice-search results window once. The manual flow remains available through the SmartTube toggle on VoiceInputBridge's home screen. Quick search requires Smart Return, microphone permission and a configured provider; when these are unavailable, the dialog remains manual. Quick search does not enable recording for other apps or ordinary keyboard fields. The automatic return and one-shot Back were verified on Fire TV with SmartTube Beta 33.07.
+
 ## LeanKey permissions
 
 These steps apply to LeanKey 6.1.23, package `org.liskovsoft.androidtv.rukeyboard`. Check the active keyboard and its current grants. Save the output for rollback.

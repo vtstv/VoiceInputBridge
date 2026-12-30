@@ -128,6 +128,11 @@ final class AmazonInput {
     }
   }
 
+  void pauseForQuick() {
+    disarmRecorder();
+    hide();
+  }
+
   private void disarmRecorder() {
     AudioManager.AudioRecordingCallback old = recordingCallback;
     recordingCallback = null;

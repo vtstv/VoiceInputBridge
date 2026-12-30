@@ -116,4 +116,10 @@
   <string name="remote_always_on">Всегда готов · Вкл. (выключить)</string>
   <string name="remote_always_enable">Включить постоянный режим</string>
   <string name="remote_always_warning">Настройка остаётся включённой до отключения, в том числе после перезапуска приложения. Готовность видна только в пустом поле поддерживаемого поиска со штатной клавиатурой Amazon. Подходящая голосовая запись может отправить звук в %1$s, даже если её запустило другое приложение. Amazon также может обработать звук. Не произносите конфиденциальную информацию, пока виден индикатор. Режим можно отключить в VoiceInputBridge.</string>
+  <string name="quick_title">Быстрый поиск SmartTube</string>
+  <string name="quick_off">SmartTube · Выкл.</string>
+  <string name="quick_on">SmartTube · Быстро</string>
+  <string name="quick_manual">Ручной режим</string>
+  <string name="quick_enable">Включить быстрый поиск</string>
+  <string name="quick_warning">При выборе штатного микрофона SmartTube Beta VoiceInputBridge сразу подготовит запись. Дождись готовности микрофона, удерживай Alexa и отпусти кнопку, чтобы отправить звук в %1$s и автоматически вернуть результат. Alexa также может обработать звук. Smart Return может один раз закрыть результаты поиска Amazon. Быстрый поиск можно отключить в VoiceInputBridge.</string>
 </resources>

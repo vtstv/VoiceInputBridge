@@ -20,6 +20,39 @@ public final class SmartReturn extends AccessibilityService {
   private static SmartReturn service;
   private final AmazonInput remote = new AmazonInput(this);
   private boolean remoteRequest;
+  private QuickSearch quick;
+
+  static boolean beginQuick(Listen owner) {
+    SmartReturn s = service;
+    if (s == null || s.active || s.retry || s.quick != null || !owner.hasWindowFocus()
+        || !owner.quickEnabled() || !QuickSearch.allowedDevice(s)) return false;
+    s.remote.pauseForQuick();
+    s.quick = new QuickSearch(s, owner);
+    return true;
+  }
+
+  static boolean mayUploadQuick(Listen owner) {
+    SmartReturn s = service;
+    return s != null && s.quick != null && s.quick.owner == owner && s.quick.mayUpload();
+  }
+
+  static void completeQuick(Listen owner, String text) {
+    SmartReturn s = service;
+    if (s != null && s.quick != null && s.quick.owner == owner) s.quick.complete(text);
+    else if (!owner.closed) owner.finish();
+  }
+
+  static void endQuick(Listen owner) {
+    SmartReturn s = service;
+    if (s != null && s.quick != null && s.quick.owner == owner) {
+      s.quick.stop();
+      s.quick = null;
+    }
+  }
+
+  private void cancelQuick() {
+    if (quick != null) quick.cancel();
+  }
   private ContentObserver keyboardObserver;
 
   private boolean persistentRequested() {
@@ -42,6 +75,7 @@ public final class SmartReturn extends AccessibilityService {
 
   static void returnToHome() {
     if (service == null) return;
+    service.cancelQuick();
     service.remote.stop();
     service.syncAlways();
   }
@@ -57,7 +91,7 @@ public final class SmartReturn extends AccessibilityService {
   }
 
   int remoteField(AccessibilityNodeInfo root, String app, int expectedWindow, boolean capture) {
-    if (active || retry || !FieldPolicy.remoteSupported(app) || root == null) return -1;
+    if (quick != null || active || retry || !FieldPolicy.remoteSupported(app) || root == null) return -1;
     if (!app.contentEquals(root.getPackageName())) return -1;
     origin = app;
     AccessibilityNodeInfo f = field(root);
@@ -169,6 +203,7 @@ public final class SmartReturn extends AccessibilityService {
       getContentResolver().unregisterContentObserver(keyboardObserver);
       keyboardObserver = null;
     }
+    cancelQuick();
     remote.stop();
     reset();
     if (service == this) {
@@ -179,6 +214,7 @@ public final class SmartReturn extends AccessibilityService {
   }
 
   public void onInterrupt() {
+    cancelQuick();
     remote.stop();
     reset();
   }
@@ -188,6 +224,7 @@ public final class SmartReturn extends AccessibilityService {
       getContentResolver().unregisterContentObserver(keyboardObserver);
       keyboardObserver = null;
     }
+    cancelQuick();
     remote.stop();
     reset();
     if (service == this) service = null;
@@ -253,6 +290,7 @@ public final class SmartReturn extends AccessibilityService {
   }
 
   static boolean arm() {
+    if (service != null && service.quick != null) return false;
     abort();
     return service != null && service.begin();
   }
@@ -298,6 +336,7 @@ public final class SmartReturn extends AccessibilityService {
   }
 
   public void onAccessibilityEvent(AccessibilityEvent e) {
+    if (quick != null) quick.event(e);
     if (!active || !AMAZON.contentEquals(e.getPackageName())) return;
     if (SEARCH.contentEquals(e.getClassName())) {
       if (!search) backAfter = SystemClock.elapsedRealtime() + 550L;
