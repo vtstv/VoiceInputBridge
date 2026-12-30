@@ -12,16 +12,13 @@ Requirements: Fire TV with Android-based Fire OS (Android 11/API 30 or later, no
 
 1. On Fire TV, open **Settings → My Fire TV → Developer Options** and enable **ADB Debugging**. If the menu is missing, open **About** and press Select on the device name seven times.
 2. Run the Windows or Linux installer. On Linux, allow execution of the downloaded file. Choose **Get Platform Tools** if ADB is missing, extract the download and select the adb executable.
-3. Choose **Find Fire TV** or enter the IP from **About → Network**. Select **Install and configure**. If LeanKey is missing, choose **Get LeanKey** and select its APK. Select **Use Amazon keyboard (beta)** to skip LeanKey.
+3. Choose **Find Fire TV** or enter the IP from **About → Network**. Select **Install and configure**.
 4. Choose GroqCloud or Gemini, optionally enter your API key, then select **Continue**. Confirm the connection and, if transferring a key, the matching code on the TV.
 5. Open VoiceInputBridge on the TV. Select your dictation language and enter an API key if you skipped it.
 
 ## Dictate
 
-| Keyboard | How to use |
-| --- | --- |
-| LeanKey / Amazon | In an empty **Filmix** or **SmartTube Beta** search field, wait for **`VIB · Ready`**, then hold Alexa, speak and release. |
-| LeanKey (other fields) | Select LeanKey's microphone, wait for **Mic ready**, then hold Alexa, speak and release. |
+Open **any** safe empty text field (passwords, OTP, cards, API keys, system windows, and Alexa remain excluded), wait for **`VIB · Ready`**, then hold Alexa, speak and release. No extra keyboard (such as LeanKey) is required.
 
 **Always ready**, **Universal Smart Return**, and **SmartTube · Quick** are enabled by default and can be turned off anytime on Fire TV. Audio goes to your chosen provider; Alexa may also process it. [Privacy](docs/privacy.md)
 

@@ -5,18 +5,21 @@ import java.util.Locale;
 
 final class FieldPolicy {
   static boolean allowed(String pkg) {
-    return !pkg.isEmpty()
+    return pkg != null
+        && !pkg.isEmpty()
         && !pkg.equals("null")
         && !pkg.equals("android")
         && !pkg.equals("com.android.systemui")
         && !pkg.equals("com.amazon.tv.launcher")
         && !pkg.equals("com.amazon.vizzini")
+        && !pkg.equals("com.amazon.tv.ime")
+        && !pkg.equals("com.vtstv.voiceinputbridge")
         && !pkg.equals("org.liskovsoft.androidtv.rukeyboard");
   }
 
-  // Amazon mode is explicitly limited to the currently verified search apps.
+  // Allow Always ready in any non-system app with a safe, focused, empty input field.
   static boolean remoteSupported(String pkg) {
-    return "com.filmix.tv".equals(pkg) || "org.smarttube.beta".equals(pkg);
+    return allowed(pkg);
   }
 
   static boolean remoteField(boolean focused, boolean empty, int candidateWindow, int expectedWindow) {

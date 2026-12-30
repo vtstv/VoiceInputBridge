@@ -14,8 +14,13 @@ public final class FieldPolicyTest {
         || !"y".equals(FieldPolicy.replace("x", "y", -1, -1, true))) throw new AssertionError();
     if (!FieldPolicy.remoteSupported("com.filmix.tv")
         || !FieldPolicy.remoteSupported("org.smarttube.beta")
+        || !FieldPolicy.remoteSupported("org.example.browser")
+        || FieldPolicy.remoteSupported("com.amazon.tv.launcher")
+        || FieldPolicy.remoteSupported("com.amazon.vizzini")
         || FieldPolicy.remoteSupported("com.amazon.tv.ime")
         || FieldPolicy.remoteSupported("com.vtstv.voiceinputbridge")
+        || FieldPolicy.remoteSupported("org.liskovsoft.androidtv.rukeyboard")
+        || FieldPolicy.remoteSupported("")
         || FieldPolicy.remoteSupported(null)) throw new AssertionError();
     if (!FieldPolicy.remoteField(true, true, 7, -1)
         || !FieldPolicy.remoteField(true, true, 7, 7)

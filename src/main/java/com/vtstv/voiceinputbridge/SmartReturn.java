@@ -515,7 +515,7 @@ public final class SmartReturn extends AccessibilityService {
   public void onAccessibilityEvent(AccessibilityEvent e) {
     if (e.getPackageName() != null) {
       String epkg = e.getPackageName().toString();
-      if (FieldPolicy.remoteSupported(epkg)) {
+      if (FILM.equals(epkg)) {
         lastSupportedApp = epkg;
         lastSupportedAt = SystemClock.elapsedRealtime();
       }
@@ -537,7 +537,7 @@ public final class SmartReturn extends AccessibilityService {
     SmartReturn s = service;
     if (s == null || !s.active) return;
     s.timer.removeCallbacks(s.expireCapture);
-    s.transcript = (s.remoteRequest || FieldPolicy.remoteSupported(s.origin))
+    s.transcript = (s.remoteRequest || FILM.equals(s.origin) || "org.smarttube.beta".equals(s.origin))
         ? FieldPolicy.cleanSearch(text) : text;
     if (s.transcript.isEmpty()) {
       s.reset();

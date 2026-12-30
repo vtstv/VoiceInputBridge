@@ -138,7 +138,7 @@ public class Home extends Page {
     quickMode.setAutoSizeTextTypeUniformWithConfiguration(11, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
     ((LinearLayout.LayoutParams) quickMode.getLayoutParams()).rightMargin = 0;
     preview.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1));
-    keyboardTitle = caption(preview, "LeanKey", 15, MINT);
+    keyboardTitle = caption(preview, getString(R.string.remote_title), 15, MINT);
     search = field(getString(R.string.keyboard), false);
     preview.addView(search, -1, dp(48));
     LinearLayout remoteRow = new LinearLayout(this);
@@ -261,29 +261,21 @@ public class Home extends Page {
         ? R.string.quick_on : R.string.quick_off));
     boolean amazon = AmazonInput.selected(this);
     boolean always = prefs.getBoolean(AmazonInput.PREF_ALWAYS, true);
-    keyboardTitle.setText(amazon ? getString(R.string.remote_title) : "LeanKey");
-    search.setVisibility(amazon ? View.GONE : View.VISIBLE);
-    ((View)remote.getParent()).setVisibility(amazon || always ? View.VISIBLE : View.GONE);
-    remote.setVisibility(amazon && !always ? View.VISIBLE : View.GONE);
-    remoteAlways.setVisibility(amazon || always ? View.VISIBLE : View.GONE);
+    keyboardTitle.setText(getString(R.string.remote_title));
+    search.setVisibility(View.VISIBLE);
+    ((View)remote.getParent()).setVisibility(View.VISIBLE);
+    remote.setVisibility(always ? View.GONE : View.VISIBLE);
+    remoteAlways.setVisibility(View.VISIBLE);
     remoteAlways.setText(getString(always ? R.string.remote_always_on : R.string.remote_always_off));
-    modeRow.label.setText(amazon ? getString(R.string.remote_title) : getString(R.string.insertion));
-    modeRow.value.setText(amazon ? getString(R.string.smart) : modes()[mode()]);
-    modeRow.setFocusable(!amazon);
-    modeRow.setClickable(!amazon);
-    modeRow.arrow.setVisibility(amazon ? View.INVISIBLE : View.VISIBLE);
+    modeRow.label.setText(getString(R.string.remote_title));
+    modeRow.value.setText(getString(always ? R.string.smart : mode() == 2 ? R.string.smart : R.string.automatic));
+    modeRow.setFocusable(true);
+    modeRow.setClickable(true);
+    modeRow.arrow.setVisibility(View.VISIBLE);
   }
 
   private void pickMode() {
-    if (AmazonInput.selected(this)) { toggleAlways(); return; }
-    select(getString(R.string.insertion), modes(), mode(), i -> {
-      Dictation.clearPending();
-      prefs.edit().putBoolean(Dictation.TWO_STEP, i == 1)
-          .putBoolean(SmartReturn.PREF, i == 2).apply();
-      refresh();
-      if (i == 2 && !SmartReturn.connected()) toast(getString(R.string.enable));
-      if (i == 1) toast(getString(R.string.repeat));
-    });
+    toggleAlways();
   }
 
   private void editKey() {
@@ -527,7 +519,9 @@ public class Home extends Page {
     final StringBuilder report = new StringBuilder(permissionLine("VoiceInputBridge", R.string.microphone, own));
 
     PermissionReport() {
-      if (AmazonInput.selected(Home.this)) return;
+      String activeIme = android.provider.Settings.Secure.getString(
+          getContentResolver(), android.provider.Settings.Secure.DEFAULT_INPUT_METHOD);
+      if (activeIme == null || !activeIme.startsWith(KEYBOARD + "/")) return;
       try {
         String[] requested = getPackageManager().getPackageInfo(KEYBOARD,
             android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions;
@@ -540,9 +534,8 @@ public class Home extends Page {
           keyboardMissing |= !allowed;
           report.append("\n").append(permissionLine("LeanKey", labels[i], allowed));
         }
-      } catch (android.content.pm.PackageManager.NameNotFoundException e) {
-        absent = true;
-        report.append("\n").append(getString(R.string.no_keyboard));
+      } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+        // LeanKey is optional.
       }
     }
   }

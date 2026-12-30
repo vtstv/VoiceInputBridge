@@ -69,9 +69,7 @@ final class AmazonInput {
   }
 
   static boolean supportedIme(Context c) {
-    if (selected(c)) return true;
-    String ime = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
-    return "org.liskovsoft.androidtv.rukeyboard/com.liskovsoft.leankeyboard.ime.LeanbackImeService".equals(ime);
+    return true;
   }
 
   private void windows(boolean enable) {
@@ -89,13 +87,9 @@ final class AmazonInput {
       info.flags |= flag;
       info.eventTypes |= AccessibilityEvent.TYPE_WINDOWS_CHANGED
           | AccessibilityEvent.TYPE_VIEW_FOCUSED;
-      // Match the explicit lab session's IME and app event scope, while preserving
-      // the normal LeanKey Smart Return subscriptions.
-      info.packageNames = new String[] {
-          "com.amazon.tv.launcher", "com.amazon.vizzini", "com.amazon.tv.ime",
-          "org.liskovsoft.androidtv.rukeyboard",
-          "com.filmix.tv", "org.smarttube.beta"
-      };
+      // Observe window and focus transitions across apps so Always ready works in any
+      // safe input field (passwords, OTP, cards and system windows remain excluded).
+      info.packageNames = null;
     } else {
       if (!scopeSet) return;
       info.flags = previousFlags;
