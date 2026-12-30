@@ -93,4 +93,14 @@
   <string name="ask_mic">Request microphone</string>
   <string name="keyboard_settings">LeanKey settings</string>
   <string name="desktop_check">Allow access in Fire TV settings. If unavailable, use Check permissions in the desktop installer.</string>
+  <string name="check_updates">Check for updates</string>
+  <string name="checking">Checking GitHub for a newer release…</string>
+  <string name="downloading">Downloading and verifying the APK…</string>
+  <string name="check_failed">Could not check GitHub. Check your connection and try again later.</string>
+  <string name="download_failed">Could not download or verify the APK. Your installed version is unchanged.</string>
+  <string name="up_to_date">VoiceInputBridge %1$s is installed. No newer stable release is available.</string>
+  <string name="available">Installed version %1$s. Download version %2$s from GitHub? Confirm the update on Fire TV to keep your keys and settings.</string>
+  <string name="download_update">Download update</string>
+  <string name="install_help">Allow VoiceInputBridge to install apps under Developer Options → Install unknown apps. Return here to continue. You can turn this off after updating.</string>
+  <string name="install_failed">Fire TV could not open the installer. Use Update only in the desktop installer.</string>
 </resources>

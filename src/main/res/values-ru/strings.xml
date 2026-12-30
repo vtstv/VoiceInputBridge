@@ -93,4 +93,14 @@
   <string name="ask_mic">Запросить микрофон</string>
   <string name="keyboard_settings">Настройки LeanKey</string>
   <string name="desktop_check">Разрешите доступ в настройках Fire TV. Если это невозможно, выберите «Проверить разрешения» в установщике на компьютере.</string>
+  <string name="check_updates">Проверить обновления</string>
+  <string name="checking">Проверяем обновления на GitHub…</string>
+  <string name="downloading">Загружаем и проверяем APK…</string>
+  <string name="check_failed">Не удалось проверить GitHub. Проверьте подключение и повторите позже.</string>
+  <string name="download_failed">Не удалось загрузить или проверить APK. Установленная версия не изменилась.</string>
+  <string name="up_to_date">Установлена версия %1$s. Более свежих стабильных версий нет.</string>
+  <string name="available">Установлена версия %1$s. Скачать версию %2$s с GitHub? Подтвердите обновление на Fire TV. Ключи и настройки сохранятся.</string>
+  <string name="download_update">Скачать обновление</string>
+  <string name="install_help">Разрешите VoiceInputBridge установку приложений в меню разработчика → Установка неизвестных приложений. Вернитесь сюда для продолжения. После обновления разрешение можно отключить.</string>
+  <string name="install_failed">Не удалось открыть установщик Fire TV. Выберите «Только обновить» в установщике на компьютере.</string>
 </resources>

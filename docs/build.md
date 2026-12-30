@@ -7,7 +7,7 @@ sdkmanager.bat "platforms;android-34" "build-tools;34.0.0"
 ./build.ps1
 ```
 
-The script compiles Java, runs WAV, language selection, single-use transcript and field safety checks, generates the TV banner from the application label, packages the app, verifies the signature and checks ZIP alignment. It writes `build/VoiceInputBridge.apk` and `build/VoiceInputBridge.apk.sha256`. No provider key is needed to build. The minimum runtime is Android 11 (API 30).
+The script compiles Java, runs WAV, language selection, single-use transcript, field safety and manual update checks, generates the TV banner from the application label, packages the app, verifies the signature and checks ZIP alignment. It writes `build/VoiceInputBridge.apk` and `build/VoiceInputBridge.apk.sha256`. No provider key is needed to build. The minimum runtime is Android 11 (API 30).
 
 ## Signing
 

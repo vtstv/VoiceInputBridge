@@ -12,6 +12,7 @@ import java.util.List;
 
 public class Home extends Page {
   private KeyImport pairing;
+  private final Updates updates = new Updates(this);
   private Setting providerRow, keyRow, modelRow, languageRow, modeRow;
   private TextView notice;
   private Button test, permissions;
@@ -141,6 +142,12 @@ public class Home extends Page {
     LinearLayout bottom = footer();
     bottom.setGravity(Gravity.CENTER_VERTICAL);
     bottom.addView(new Space(this), new LinearLayout.LayoutParams(0, 1, 1));
+    LinearLayout updateRow = new LinearLayout(this);
+    bottom.addView(updateRow, dp(198), -2);
+    Button update = button(updateRow, getString(R.string.check_updates), v -> updates.check());
+    update.setTextSize(14);
+    update.setSingleLine();
+    update.setAutoSizeTextTypeUniformWithConfiguration(11, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
     LinearLayout checks = new LinearLayout(this);
     bottom.addView(checks, dp(176), -2);
     permissions = button(checks, getString(R.string.permissions), v -> showPermissions());
@@ -259,6 +266,8 @@ public class Home extends Page {
   @Override
   protected void onPause() {
     if (pairing != null) pairing.close();
+    SmartReturn.observeConnection(null);
+    updates.cancelWork();
     super.onPause();
   }
 
@@ -403,6 +412,7 @@ public class Home extends Page {
   protected void onDestroy() {
     if (loading != null) loading.interrupt();
     loading = null;
+    updates.close();
     super.onDestroy();
   }
 
@@ -501,6 +511,7 @@ public class Home extends Page {
   @Override
   protected void onResume() {
     super.onResume();
+    SmartReturn.observeConnection(this::updateNotice);
     updateNotice();
   }
 
@@ -542,7 +553,8 @@ public class Home extends Page {
 
   protected void onActivityResult(int code, int result, Intent data) {
     super.onActivityResult(code, result, data);
-    if (result == RESULT_OK && data != null) {
+    if (code == Updates.SETTINGS) { updates.returned(); return; }
+    if (code == 1 && result == RESULT_OK && data != null) {
       search.setText(data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS).get(0));
       android.util.Log.i("VoiceInputBridge", "Test field received result");
     }

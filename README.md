@@ -4,7 +4,9 @@ Dictate into LeanKey with the Alexa Voice Remote. VoiceInputBridge sends a short
 
 [Download the latest release](https://github.com/vtstv/VoiceInputBridge/releases/latest) · [Quick start](#quick-start) · [Manual setup](#manual-setup) · [Recover voice input](#recover-voice-input) · [Update](#update) · [Uninstall](#uninstall) · [Troubleshooting](docs/setup.md#troubleshooting)
 
-![VoiceInputBridge on Fire TV before setup, with Check access highlighted in the header and available in the footer](docs/images/fire-tv.png)
+![VoiceInputBridge on Fire TV before setup, with Check for updates, Check access and Interface language along the bottom](docs/images/fire-tv.png)
+
+Already installed? [Check for updates on Fire TV](#update). GitHub is contacted for updates only when you press the button.
 
 ## Quick start
 
@@ -230,6 +232,19 @@ adb disconnect "$tv"
 Turn off ADB Debugging if enabled only for setup. Dictation works without the computer.
 
 ## Update
+
+### On Fire TV
+
+1. Open VoiceInputBridge and select **Check for updates** at the bottom of the screen. The app checks the latest stable GitHub release only when you press this button.
+2. Review the installed and available versions. Choose **Download update** or **Cancel**.
+3. If prompted, select **Open settings** and allow VoiceInputBridge under **Developer Options → Install unknown apps**. Return to the app and confirm the update in the Fire TV installer.
+4. Reopen VoiceInputBridge if it closes. You can turn off the installation permission after updating.
+
+This method needs no computer or ADB. Before opening the installer, VoiceInputBridge checks the download size, SHA-256 digest, package ID, version, Android compatibility and signing certificate. Updating in place preserves keys and settings.
+
+### From a computer
+
+If your version has no **Check for updates** button, update once from Linux or Windows. You can also use this method if Fire TV blocks the installer.
 
 **Desktop installer.** Download the latest installer to the same folder. Keep the existing `VoiceInputBridge.local/` directory. Enable ADB Debugging, check the device address and choose **Update only**. Leave the key blank.
 

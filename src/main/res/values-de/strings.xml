@@ -93,4 +93,14 @@
   <string name="ask_mic">Mikrofon anfragen</string>
   <string name="keyboard_settings">LeanKey-Einstellungen</string>
   <string name="desktop_check">Erlauben Sie den Zugriff in den Fire TV-Einstellungen. Falls das nicht möglich ist, wählen Sie „Berechtigungen prüfen“ im Installationsprogramm auf dem Computer.</string>
+  <string name="check_updates">Nach Updates suchen</string>
+  <string name="checking">Auf GitHub nach Updates suchen…</string>
+  <string name="downloading">APK wird heruntergeladen und geprüft…</string>
+  <string name="check_failed">GitHub konnte nicht geprüft werden. Prüfen Sie die Verbindung und versuchen Sie es später erneut.</string>
+  <string name="download_failed">Download oder Prüfung der APK fehlgeschlagen. Die installierte Version bleibt erhalten.</string>
+  <string name="up_to_date">VoiceInputBridge %1$s ist installiert. Keine neuere stabile Version verfügbar.</string>
+  <string name="available">Version %1$s ist installiert. Version %2$s von GitHub laden? Bestätigen Sie das Update auf dem Fire TV. Schlüssel und Einstellungen bleiben erhalten.</string>
+  <string name="download_update">Update laden</string>
+  <string name="install_help">Erlauben Sie VoiceInputBridge unter Entwickleroptionen → Unbekannte Apps installieren. Kehren Sie anschließend zurück. Nach dem Update können Sie die Berechtigung wieder deaktivieren.</string>
+  <string name="install_failed">Fire TV konnte die Installation nicht starten. Wählen Sie „Nur aktualisieren“ im Installationsprogramm auf dem Computer.</string>
 </resources>

@@ -15,6 +15,11 @@ public final class SmartReturn extends AccessibilityService {
       AMAZON = "com.amazon.tv.launcher",
       SEARCH = AMAZON + ".deeplink.activity.DirectiveSearchResultsActivityDI";
   private static SmartReturn service;
+  private static Runnable connectionListener;
+
+  static void observeConnection(Runnable listener) {
+    connectionListener = listener;
+  }
   private final Handler timer = new Handler(Looper.getMainLooper());
   private boolean active, search, back;
   private long deadline, started, backAfter;
@@ -63,12 +68,16 @@ public final class SmartReturn extends AccessibilityService {
 
   protected void onServiceConnected() {
     service = this;
+    if (connectionListener != null) connectionListener.run();
     log("connected");
   }
 
   public boolean onUnbind(Intent i) {
     reset();
-    if (service == this) service = null;
+    if (service == this) {
+      service = null;
+      if (connectionListener != null) connectionListener.run();
+    }
     return super.onUnbind(i);
   }
 

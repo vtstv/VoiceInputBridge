@@ -51,5 +51,5 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(default, strings("-de"))
         refs = set()
         for file in (main / "java").rglob("*.java"):
-            refs.update(re.findall(r"R\.string\.(\w+)", file.read_text(encoding="utf-8")))
+            refs.update(re.findall(r"(?<!android\.)R\.string\.(\w+)", file.read_text(encoding="utf-8")))
         self.assertEqual(set(default), refs)
