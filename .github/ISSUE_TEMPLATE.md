@@ -1,8 +1,8 @@
 **Device and Fire OS version**
 
-**VoiceInputBridge and LeanKey versions**
+**VoiceInputBridge version**
 
-**Provider, dictation language and input mode** (GroqCloud or Gemini, Test voice or LeanKey)
+**Provider, dictation language and app where tested** (GroqCloud or Gemini)
 
 **Steps to reproduce**
 

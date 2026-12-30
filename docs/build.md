@@ -43,7 +43,7 @@ Keep the signing key for future updates. Android rejects in-place updates signed
 ## Device checks
 
 1. Follow [setup](setup.md). Choose a language and test a short phrase using **Test voice** and confirm the transcript.
-2. Select the LeanKey microphone in a text field. Hold Alexa, speak and release. Confirm automatic insertion without opening a second window.
+2. Open any safe empty text field, wait for `VIB · Ready`, hold Alexa, speak and release. Confirm automatic insertion and clean dismissal of Alexa.
 3. Try another field in a separate app. Verify the provider and language after relaunch. Repeat with Auto-detect.
 4. Check the no-audio timeout and an invalid key. Neither should insert text.
 5. Select Two-step, dictate and press the keyboard microphone again. Check insertion and repeat after 45 seconds to verify expiry.
