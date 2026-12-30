@@ -1,5 +1,10 @@
 // © Murr · https://github.com/vtstv
-package com.vtstv.voiceinputbridge;
+package com.vtstv.voiceinputbridge.cloud;
+
+import com.vtstv.voiceinputbridge.Dictation;
+import com.vtstv.voiceinputbridge.Home;
+import com.vtstv.voiceinputbridge.R;
+import com.vtstv.voiceinputbridge.ui.Page;
 
 import android.app.AlertDialog;
 import android.net.LocalServerSocket;
@@ -22,7 +27,7 @@ import javax.crypto.spec.OAEPParameterSpec;
 import javax.crypto.spec.PSource;
 
 /** One foreground pairing session. Only the ADB shell may open the local socket. */
-final class KeyImport {
+public final class KeyImport {
   private final Home home;
   private final Handler ui = new Handler(Looper.getMainLooper());
   private volatile LocalServerSocket server;
@@ -31,11 +36,11 @@ final class KeyImport {
   private AlertDialog dialog;
   private final Runnable timeout = this::close;
 
-  KeyImport(Home home) {
+  public KeyImport(Home home) {
     this.home = home;
   }
 
-  void start() {
+  public void start() {
     show(home.getString(R.string.computer), home.getString(R.string.preparing), null);
     ui.postDelayed(timeout, 120000);
     new Thread(this::receive, "KeyImport").start();
@@ -101,11 +106,11 @@ final class KeyImport {
   private void confirm(boolean google, String key, String code) {
     if (closed) return;
     String provider = google ? "Gemini" : "GroqCloud";
-    boolean exists = home.prefs.contains("mur." + provider);
+    boolean exists = home.preferences().contains("mur." + provider);
     show(home.getString(R.string.confirm_key, provider), home.getString(R.string.computer_code, code) + "\n"
         + (exists ? home.getString(R.string.replace) : home.getString(R.string.save_new)), () -> {
       try {
-        Page.vault(home.prefs, provider, key);
+        Page.vault(home.preferences(), provider, key);
         Dictation.clearPending();
         home.choose(google);
         home.toast(home.getString(R.string.saved));
@@ -125,7 +130,7 @@ final class KeyImport {
     });
   }
 
-  void close() {
+  public void close() {
     closed = true;
     ui.removeCallbacks(timeout);
     if (dialog != null) dialog.dismiss();

@@ -1,5 +1,5 @@
 // © Murr · https://github.com/vtstv
-package com.vtstv.voiceinputbridge;
+package com.vtstv.voiceinputbridge.audio;
 
 public final class MicTimingTest {
   private static void check(boolean value) {

@@ -1,5 +1,10 @@
 // © Murr · https://github.com/vtstv
-package com.vtstv.voiceinputbridge;
+package com.vtstv.voiceinputbridge.ui;
+
+import com.vtstv.voiceinputbridge.R;
+import com.vtstv.voiceinputbridge.cloud.Cloud;
+import com.vtstv.voiceinputbridge.cloud.Language;
+import com.vtstv.voiceinputbridge.cloud.Models;
 
 import android.app.*;
 import android.content.*;
@@ -14,22 +19,22 @@ import java.security.KeyStore;
 import javax.crypto.*;
 import javax.crypto.spec.GCMParameterSpec;
 
-abstract class Page extends Activity {
-  static final int MINT = 0xff62e5bf,
+public abstract class Page extends Activity {
+  public static final int MINT = 0xff62e5bf,
       WHITE = 0xfff0f5ff,
       GREY = 0xffadbed1,
       BG = 0xff0a1422,
       PANEL = 0xff1a2c41;
-  LinearLayout root;
-  SharedPreferences prefs;
-  boolean google;
+  protected LinearLayout root;
+  protected SharedPreferences prefs;
+  protected boolean google;
 
   @Override
   protected void attachBaseContext(Context base) {
     super.attachBaseContext(Ui.localized(base));
   }
 
-  int dp(int n) {
+  protected int dp(int n) {
     return Math.round(n * getResources().getDisplayMetrics().density);
   }
 
@@ -50,7 +55,7 @@ abstract class Page extends Activity {
 
   }
 
-  void addCredits(LinearLayout footer) {
+  protected void addCredits(LinearLayout footer) {
     final String url = "https://github.com/vtstv";
     footer.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
     footer.addView(new Space(this), new LinearLayout.LayoutParams(0, 1, 1));
@@ -78,11 +83,11 @@ abstract class Page extends Activity {
         });
   }
 
-  void toast(String msg) {
+  public void toast(String msg) {
     Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
   }
 
-  TextView text(String s, int size, int color) {
+  protected TextView text(String s, int size, int color) {
     TextView v = new TextView(this);
     v.setTextSize(size);
     v.setTextColor(color);
@@ -92,13 +97,13 @@ abstract class Page extends Activity {
     return v;
   }
 
-  LinearLayout row() {
+  protected LinearLayout row() {
     LinearLayout r = new LinearLayout(this);
     root.addView(r);
     return r;
   }
 
-  void paint(TextView v, boolean focus) {
+  protected void paint(TextView v, boolean focus) {
     GradientDrawable d = new GradientDrawable();
     d.setColor(focus ? MINT : PANEL);
     d.setCornerRadius(dp(10));
@@ -107,7 +112,7 @@ abstract class Page extends Activity {
     v.setPadding(dp(16), dp(8), dp(16), dp(8));
   }
 
-  Button button(LinearLayout r, String s, View.OnClickListener action) {
+  protected Button button(LinearLayout r, String s, View.OnClickListener action) {
     Button v = new Button(this);
     v.setText(s);
     v.setTextSize(17);
@@ -121,19 +126,19 @@ abstract class Page extends Activity {
     return v;
   }
 
-  String language() {
+  protected String language() {
     return Language.resolve(prefs.getString(Language.PREF, Language.DEFAULT));
   }
 
-  String provider() {
+  protected String provider() {
     return google ? "Gemini" : "GroqCloud";
   }
 
-  String vault(String input) throws Exception {
+  protected String vault(String input) throws Exception {
     return vault(prefs, provider(), input);
   }
 
-  static String vault(SharedPreferences prefs, String provider, String input) throws Exception {
+  public static String vault(SharedPreferences prefs, String provider, String input) throws Exception {
     String alias = "mur." + provider;
     KeyStore store = KeyStore.getInstance("AndroidKeyStore");
     store.load(null);

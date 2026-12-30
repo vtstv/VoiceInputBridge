@@ -1,4 +1,4 @@
-# © Murr · https://github.com/vtstv
+﻿# © Murr · https://github.com/vtstv
 # Keep the latest three signed version directories. Never follow links or delete unknown files.
 function Get-ReleaseDirectory {
     param([Parameter(Mandatory)][string]$Version)
@@ -38,6 +38,7 @@ function Remove-OldReleases {
         }
         $base = "VoiceInputBridge-$($dir.Name)"
         $allowed = @("$base.apk", "$base.apk.sha256", "$base-source.zip", "$base-source.zip.sha256",
+            'SHA256SUMS',
             'VoiceInputBridge-Setup-Linux', 'VoiceInputBridge-Setup-Linux.sha256',
             'VoiceInputBridge-Setup-Windows.exe', 'VoiceInputBridge-Setup-Windows.exe.sha256')
         $files = @(Get-ChildItem -LiteralPath $path -Force)
@@ -51,5 +52,31 @@ function Remove-OldReleases {
         foreach ($file in $files) { Remove-Item -LiteralPath $file.FullName -ErrorAction Stop }
         [IO.Directory]::Delete($path, $false)
         Write-Host "Removed old release $($dir.Name)"
+    }
+}
+
+function Remove-OldGitHubReleases {
+    param([int]$Keep = 3)
+    $gh = Get-Command gh -ErrorAction SilentlyContinue
+    if (!$gh) {
+        Write-Warning 'gh CLI not found. Skipping GitHub release pruning.'
+        return
+    }
+    $raw = & $gh.Source release list --limit 100 --json tagName 2>$null
+    if ($LASTEXITCODE -ne 0 -or !$raw) {
+        Write-Warning 'Could not list GitHub releases. Skipping GitHub release pruning.'
+        return
+    }
+    $releases = @($raw | ConvertFrom-Json | Where-Object {
+        $_.tagName -match '^v\d+(\.\d+){1,3}$'
+    } | Sort-Object -Property { [version]($_.tagName.Substring(1)) } -Descending)
+    if ($releases.Count -le $Keep) { return }
+    foreach ($rel in ($releases | Select-Object -Skip $Keep)) {
+        & $gh.Source release delete $rel.tagName --yes --cleanup-tag
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "Removed old GitHub release $($rel.tagName)"
+        } else {
+            Write-Warning "Failed to remove old GitHub release $($rel.tagName)"
+        }
     }
 }

@@ -1,4 +1,8 @@
-package com.vtstv.voiceinputbridge;
+package com.vtstv.voiceinputbridge.accessibility;
+
+import com.vtstv.voiceinputbridge.Listen;
+import com.vtstv.voiceinputbridge.SmartReturn;
+import com.vtstv.voiceinputbridge.audio.MicTiming;
 
 import android.accessibilityservice.AccessibilityService;
 import android.app.KeyguardManager;
@@ -7,22 +11,22 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 /** One transient request, tied to the exact Listen activity and its Android result channel. */
-final class QuickSearch {
+public final class QuickSearch {
   private final SmartReturn service;
-  final Listen owner;
+  public final Listen owner;
   private final Handler ui = new Handler(Looper.getMainLooper());
   private final long deadline = SystemClock.elapsedRealtime() + MicTiming.SESSION_MS;
   private long searchAt, readyAt, unknownAt = -1;
   private boolean search, back, stopped;
   private String phrase;
 
-  QuickSearch(SmartReturn service, Listen owner) {
+  public QuickSearch(SmartReturn service, Listen owner) {
     this.service = service;
     this.owner = owner;
     ui.postDelayed(watch, 150);
   }
 
-  void event(AccessibilityEvent e) {
+  public void event(AccessibilityEvent e) {
     if (e.getPackageName() == null || !QuickSearchPolicy.AMAZON.contentEquals(e.getPackageName())) return;
     if (e.getClassName() != null && QuickSearchPolicy.SEARCH.contentEquals(e.getClassName())) {
       if (!search) searchAt = SystemClock.elapsedRealtime();
@@ -32,7 +36,7 @@ final class QuickSearch {
     }
   }
 
-  static boolean allowedDevice(SmartReturn service) {
+  public static boolean allowedDevice(SmartReturn service) {
     PowerManager power = service.getSystemService(PowerManager.class);
     KeyguardManager keyguard = service.getSystemService(KeyguardManager.class);
     return service.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == 0
@@ -40,7 +44,7 @@ final class QuickSearch {
   }
 
   private boolean valid() {
-    return !stopped && !owner.closed && !owner.isFinishing() && owner.quickEnabled()
+    return !stopped && !owner.isClosed() && !owner.isFinishing() && owner.quickEnabled()
         && allowedDevice(service);
   }
 
@@ -53,12 +57,12 @@ final class QuickSearch {
     } finally { if (root != null) root.recycle(); }
   }
 
-  boolean mayUpload() {
+  public boolean mayUpload() {
     return valid() && QuickSearchPolicy.mayUpload(context())
         && SystemClock.elapsedRealtime() < deadline;
   }
 
-  void complete(String text) {
+  public void complete(String text) {
     if (!valid()) { cancel(); return; }
     phrase = text;
     readyAt = SystemClock.elapsedRealtime();
@@ -111,12 +115,12 @@ final class QuickSearch {
     owner.quickFallback(text);
   }
 
-  void cancel() {
+  public void cancel() {
     service.endQuick(owner);
-    if (!owner.closed) owner.finish();
+    if (!owner.isClosed()) owner.finish();
   }
 
-  void stop() {
+  public void stop() {
     stopped = true;
     ui.removeCallbacksAndMessages(null);
     phrase = null;

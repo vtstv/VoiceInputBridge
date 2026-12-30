@@ -1,6 +1,14 @@
 // © Murr · https://github.com/vtstv
 package com.vtstv.voiceinputbridge;
 
+import com.vtstv.voiceinputbridge.accessibility.AmazonInput;
+import com.vtstv.voiceinputbridge.accessibility.FieldPolicy;
+import com.vtstv.voiceinputbridge.accessibility.PendingText;
+import com.vtstv.voiceinputbridge.accessibility.QuickSearch;
+import com.vtstv.voiceinputbridge.accessibility.RemoteMode;
+import com.vtstv.voiceinputbridge.audio.MicTiming;
+import com.vtstv.voiceinputbridge.ui.Ui;
+
 import android.accessibilityservice.AccessibilityService;
 import android.content.Intent;
 import android.content.Context;
@@ -43,7 +51,7 @@ public final class SmartReturn extends AccessibilityService {
     else if (!owner.closed) owner.finish();
   }
 
-  static void endQuick(Listen owner) {
+  public static void endQuick(Listen owner) {
     SmartReturn s = service;
     if (s != null && s.quick != null && s.quick.owner == owner) {
       s.quick.stop();
@@ -95,7 +103,7 @@ public final class SmartReturn extends AccessibilityService {
     if (service != null) service.remote.stop();
   }
 
-  int remoteField(AccessibilityNodeInfo root, String app, int expectedWindow, boolean capture) {
+  public int remoteField(AccessibilityNodeInfo root, String app, int expectedWindow, boolean capture) {
     if (quick != null || active || retry || !FieldPolicy.remoteSupported(app) || root == null) return -1;
     if (!TextUtils.equals(app, root.getPackageName())) return -1;
     AccessibilityNodeInfo f = field(root, app);
@@ -118,16 +126,16 @@ public final class SmartReturn extends AccessibilityService {
     }
   }
 
-  boolean remoteField(String app, int window) {
+  public boolean remoteField(String app, int window) {
     AccessibilityNodeInfo root = getRootInActiveWindow();
     if (root == null) return false;
     try { return remoteField(root, app, window, true) >= 0; }
     finally { root.recycle(); }
   }
 
-  boolean remoteSearchActive() { return remoteRequest && search; }
+  public boolean remoteSearchActive() { return remoteRequest && search; }
 
-  void endRemoteRequest(String text) {
+  public void endRemoteRequest(String text) {
     if (!remoteRequest) return;
     if (text == null || text.trim().isEmpty()) reset();
     else complete(text);
@@ -142,7 +150,7 @@ public final class SmartReturn extends AccessibilityService {
   private final Runnable expireCapture = this::reset;
   private boolean active, search, back;
 
-  static android.view.WindowManager indicatorWindow() {
+  public static android.view.WindowManager indicatorWindow() {
     return service == null ? null : service.getSystemService(android.view.WindowManager.class);
   }
   private long deadline, started, backAfter, lastBackAt;
@@ -256,7 +264,7 @@ public final class SmartReturn extends AccessibilityService {
     }
   }
 
-  static void dismissAlexa() {
+  public static void dismissAlexa() {
     SmartReturn s = service;
     if (s == null) return;
     s.timer.post(() -> {

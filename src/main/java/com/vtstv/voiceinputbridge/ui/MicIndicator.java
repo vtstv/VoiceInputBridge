@@ -1,5 +1,9 @@
 // © Murr · https://github.com/vtstv
-package com.vtstv.voiceinputbridge;
+package com.vtstv.voiceinputbridge.ui;
+
+import com.vtstv.voiceinputbridge.R;
+import com.vtstv.voiceinputbridge.SmartReturn;
+import com.vtstv.voiceinputbridge.audio.MicTiming;
 
 import android.content.Context;
 import android.graphics.PixelFormat;
@@ -9,7 +13,7 @@ import android.view.*;
 import android.widget.*;
 
 // Main thread only. The optional accessibility window never takes input or focus.
-final class MicIndicator {
+public final class MicIndicator {
   private final Handler ui = new Handler(Looper.getMainLooper());
   private WindowManager window;
   private TextView label;
@@ -17,7 +21,7 @@ final class MicIndicator {
   private long start;
   private final Runnable tick = this::refresh;
 
-  void show(Context base, long started, TextView inline) {
+  public void show(Context base, long started, TextView inline) {
     hide();
     start = started;
     Context context = Ui.localized(base);
@@ -75,7 +79,7 @@ final class MicIndicator {
     ui.postDelayed(tick, 1000 - elapsed % 1000);
   }
 
-  void hide() {
+  public void hide() {
     ui.removeCallbacks(tick);
     if (toast != null) toast.cancel();
     if (window != null && label != null) {

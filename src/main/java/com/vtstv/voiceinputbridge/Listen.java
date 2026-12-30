@@ -1,6 +1,15 @@
 // © Murr · https://github.com/vtstv
 package com.vtstv.voiceinputbridge;
 
+import com.vtstv.voiceinputbridge.accessibility.FieldPolicy;
+import com.vtstv.voiceinputbridge.accessibility.QuickSearchPolicy;
+import com.vtstv.voiceinputbridge.audio.Capture;
+import com.vtstv.voiceinputbridge.cloud.Cloud;
+import com.vtstv.voiceinputbridge.cloud.Models;
+import com.vtstv.voiceinputbridge.ui.MicIndicator;
+import com.vtstv.voiceinputbridge.ui.Page;
+import com.vtstv.voiceinputbridge.ui.Ui;
+
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.media.*;
@@ -81,7 +90,15 @@ public class Listen extends Page {
         getIntent().getAction(), caller.getPackageName(), caller.getClassName());
   }
 
-  boolean quickEnabled() {
+  public static boolean isForeground() {
+    return foreground;
+  }
+
+  public boolean isClosed() {
+    return closed;
+  }
+
+  public boolean quickEnabled() {
     return quickCaller() && prefs.getBoolean(QuickSearchPolicy.PREF, true);
   }
 
@@ -103,7 +120,7 @@ public class Listen extends Page {
     go();
   }
 
-  void quickFallback(String phrase) {
+  public void quickFallback(String phrase) {
     quickActive = false;
     if (phrase == null || closed) return;
     busy = false;
@@ -115,7 +132,7 @@ public class Listen extends Page {
     main.requestFocus();
   }
 
-  void returnText(String text) {
+  public void returnText(String text) {
     setResult(
         RESULT_OK,
         new Intent()

@@ -1,10 +1,10 @@
 // © Murr · https://github.com/vtstv
-package com.vtstv.voiceinputbridge;
+package com.vtstv.voiceinputbridge.accessibility;
 
 import java.util.Locale;
 
-final class FieldPolicy {
-  static boolean allowed(String pkg) {
+public final class FieldPolicy {
+  public static boolean allowed(String pkg) {
     return pkg != null
         && !pkg.isEmpty()
         && !pkg.equals("null")
@@ -18,16 +18,16 @@ final class FieldPolicy {
   }
 
   // Allow Always ready in any non-system app with a safe, focused, empty input field.
-  static boolean remoteSupported(String pkg) {
+  public static boolean remoteSupported(String pkg) {
     return allowed(pkg);
   }
 
-  static boolean remoteField(boolean focused, boolean empty, int candidateWindow, int expectedWindow) {
+  public static boolean remoteField(boolean focused, boolean empty, int candidateWindow, int expectedWindow) {
     return focused && empty && candidateWindow >= 0
         && (expectedWindow < 0 || candidateWindow == expectedWindow);
   }
 
-  static boolean safe(int type, boolean password, String id, CharSequence hint) {
+  public static boolean safe(int type, boolean password, String id, CharSequence hint) {
     int variant = type & 0xff0;
     // Unknown type is common in WebView. Reject known non-text and private input types.
     if (password
@@ -59,13 +59,13 @@ final class FieldPolicy {
     return true;
   }
 
-  static String replace(String old, String phrase, int start, int end, boolean filmix) {
+  public static String replace(String old, String phrase, int start, int end, boolean filmix) {
     if (filmix || old.isEmpty()) return phrase;
     if (start < 0 || end < start || end > old.length()) return null;
     return old.substring(0, start) + phrase + old.substring(end);
   }
 
-  static String cleanSearch(String text) {
+  public static String cleanSearch(String text) {
     if (text == null) return "";
     String s = text.trim();
     while (s.length() >= 2) {

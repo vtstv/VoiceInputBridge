@@ -1,23 +1,25 @@
 // © Murr · https://github.com/vtstv
-package com.vtstv.voiceinputbridge;
+package com.vtstv.voiceinputbridge.audio;
+
+import com.vtstv.voiceinputbridge.cloud.Cloud;
 
 import android.media.*;
 import android.os.SystemClock;
 
-final class Capture {
-  static final class Unclear extends IllegalStateException {}
+public final class Capture {
+  public static final class Unclear extends IllegalStateException {}
 
-  static final class TimedOut extends IllegalStateException {}
+  public static final class TimedOut extends IllegalStateException {}
 
-  static final class Cancelled extends IllegalStateException {}
+  public static final class Cancelled extends IllegalStateException {}
 
-  volatile boolean closed, finishAudio;
+  public volatile boolean closed, finishAudio;
 
-  byte[] read(java.util.function.LongConsumer ready, Runnable started) {
+  public byte[] read(java.util.function.LongConsumer ready, Runnable started) {
     return read(ready, started, MicTiming.WAIT_MS);
   }
 
-  byte[] read(java.util.function.LongConsumer ready, Runnable started, long waitMs) {
+  public byte[] read(java.util.function.LongConsumer ready, Runnable started, long waitMs) {
     byte[] audio = new byte[32000 * MicTiming.RECORD_SECONDS];
     int n = 0, peak = 0;
     try {

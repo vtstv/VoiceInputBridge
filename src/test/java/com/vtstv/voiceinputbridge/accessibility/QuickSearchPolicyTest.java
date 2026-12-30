@@ -1,4 +1,4 @@
-package com.vtstv.voiceinputbridge;
+package com.vtstv.voiceinputbridge.accessibility;
 
 public final class QuickSearchPolicyTest {
   private static void must(boolean condition) { if (!condition) throw new AssertionError(); }

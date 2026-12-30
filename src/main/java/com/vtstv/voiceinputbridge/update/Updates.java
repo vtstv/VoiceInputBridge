@@ -1,5 +1,9 @@
 // © Murr · https://github.com/vtstv
-package com.vtstv.voiceinputbridge;
+package com.vtstv.voiceinputbridge.update;
+
+import com.vtstv.voiceinputbridge.Home;
+import com.vtstv.voiceinputbridge.R;
+import com.vtstv.voiceinputbridge.UpdateFile;
 
 import android.app.AlertDialog;
 import android.content.*;
@@ -12,13 +16,13 @@ import java.security.MessageDigest;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.*;
 
-final class Updates {
-  static final int SETTINGS = 81;
+public final class Updates {
+  public static final int SETTINGS = 81;
   private final Home home;
   private Thread job;
   private AlertDialog progress;
 
-  Updates(Home home) { this.home = home; }
+  public Updates(Home home) { this.home = home; }
 
   private static final class Release {
     final String version, digest;
@@ -164,7 +168,7 @@ final class Updates {
     dialog(text).setPositiveButton(android.R.string.ok, null).show();
   }
 
-  void check() { run(null, false); }
+  public void check() { run(null, false); }
 
   private void run(Release selected, boolean resume) {
     if (job != null) return;
@@ -260,7 +264,7 @@ final class Updates {
     return Settings.Global.getInt(home.getContentResolver(), Settings.Global.BOOT_COUNT, -1);
   }
 
-  void resumeIfPending() {
+  public void resumeIfPending() {
     SharedPreferences state = pending();
     if (!state.contains("time")) return;
     // Consume once before opening another screen. A denial or cancellation must not loop.
@@ -278,7 +282,7 @@ final class Updates {
     }
   }
 
-  void cancelWork() {
+  public void cancelWork() {
     if (job != null) job.interrupt();
     job = null;
     if (progress != null) progress.dismiss();

@@ -1,5 +1,5 @@
 // © Murr · https://github.com/vtstv
-package com.vtstv.voiceinputbridge;
+package com.vtstv.voiceinputbridge.cloud;
 
 import android.content.SharedPreferences;
 import java.io.*;
@@ -8,28 +8,28 @@ import java.util.*;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.*;
 
-final class Models {
-  static final long TTL = 86400000L;
+public final class Models {
+  public static final long TTL = 86400000L;
 
-  static String prefix(boolean google) {
+  public static String prefix(boolean google) {
     return google ? "models.gemini." : "models.groq.";
   }
 
-  static String fallback(boolean google) {
+  public static String fallback(boolean google) {
     return google ? "gemini-3.1-flash-lite" : "whisper-large-v3-turbo";
   }
 
-  static boolean suitable(boolean google, String id) {
+  public static boolean suitable(boolean google, String id) {
     if (!google) return id.matches("whisper-large-v[3-9][0-9]*(?:-turbo)?");
     // ListModels advertises methods but does not guarantee input modalities.
     return id.matches("gemini-(?:2\\.5|[3-9](?:\\.[0-9]+)?)-(?:flash(?:-lite)?|pro)(?:-preview)?(?:-[0-9]{2,4}){0,3}");
   }
 
-  static boolean fresh(long now, long saved) {
+  public static boolean fresh(long now, long saved) {
     return saved > 0 && now >= saved && now - saved < TTL;
   }
 
-  static List<String> options(SharedPreferences prefs, boolean google) {
+  public static List<String> options(SharedPreferences prefs, boolean google) {
     List<String> ids = new ArrayList<>();
     for (String id : prefs.getString(prefix(google) + "list", "").split(",")) {
       if (suitable(google, id)) ids.add(id);
@@ -38,13 +38,13 @@ final class Models {
     return ids;
   }
 
-  static String selected(SharedPreferences prefs, boolean google) {
+  public static String selected(SharedPreferences prefs, boolean google) {
     String preferred = prefs.getString(prefix(google) + "selected", fallback(google));
     List<String> ids = options(prefs, google);
     return ids.contains(preferred) ? preferred : ids.get(0);
   }
 
-  static SharedPreferences.Editor clear(SharedPreferences.Editor editor, boolean google) {
+  public static SharedPreferences.Editor clear(SharedPreferences.Editor editor, boolean google) {
     return editor.remove(prefix(google) + "list").remove(prefix(google) + "time")
         .remove(prefix(google) + "selected");
   }
@@ -57,7 +57,7 @@ final class Models {
     return false;
   }
 
-  static List<String> fetch(boolean google, String key) throws Exception {
+  public static List<String> fetch(boolean google, String key) throws Exception {
     if (key.isEmpty()) throw new IOException();
     String base = google
         ? "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100"

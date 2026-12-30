@@ -10,9 +10,9 @@ import java.io.*;
 
 // Only the system installer receives a temporary read grant for one verified APK.
 public final class UpdateFile extends ContentProvider {
-  static final String MIME = "application/vnd.android.package-archive";
+  public static final String MIME = "application/vnd.android.package-archive";
 
-  static Uri uri(Context context, File apk) {
+  public static Uri uri(Context context, File apk) {
     return new Uri.Builder().scheme("content").authority(context.getPackageName() + ".updates")
         .appendPath(apk.getName()).build();
   }

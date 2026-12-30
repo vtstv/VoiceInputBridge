@@ -1,5 +1,15 @@
 // © Murr · https://github.com/vtstv
-package com.vtstv.voiceinputbridge;
+package com.vtstv.voiceinputbridge.accessibility;
+
+import com.vtstv.voiceinputbridge.Listen;
+import com.vtstv.voiceinputbridge.R;
+import com.vtstv.voiceinputbridge.SmartReturn;
+import com.vtstv.voiceinputbridge.audio.Capture;
+import com.vtstv.voiceinputbridge.cloud.Cloud;
+import com.vtstv.voiceinputbridge.cloud.Language;
+import com.vtstv.voiceinputbridge.cloud.Models;
+import com.vtstv.voiceinputbridge.ui.Page;
+import com.vtstv.voiceinputbridge.ui.Ui;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.*;
@@ -16,8 +26,8 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
 /** Explicit opt-in; observe recorder metadata only while showing Ready in a supported field. */
-final class AmazonInput {
-  static final String PREF_ALWAYS = "amazonAutoAlways";
+public final class AmazonInput {
+  public static final String PREF_ALWAYS = "amazonAutoAlways";
   private final SmartReturn service;
   private final Handler ui = new Handler(Looper.getMainLooper());
   private long expires;
@@ -56,19 +66,19 @@ final class AmazonInput {
     }
   };
 
-  AmazonInput(SmartReturn service) { this.service = service; }
+  public AmazonInput(SmartReturn service) { this.service = service; }
 
-  static boolean supported(String pkg) {
+  public static boolean supported(String pkg) {
     return FieldPolicy.remoteSupported(pkg);
   }
 
-  static boolean selected(Context c) {
+  public static boolean selected(Context c) {
     String ime = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
     return "com.amazon.tv.ime/.FireTVIME".equals(ime)
         || "com.amazon.tv.ime/com.amazon.tv.ime.FireTVIME".equals(ime);
   }
 
-  static boolean supportedIme(Context c) {
+  public static boolean supportedIme(Context c) {
     return true;
   }
 
@@ -108,10 +118,10 @@ final class AmazonInput {
     android.app.KeyguardManager keys = service.getSystemService(android.app.KeyguardManager.class);
     return power != null && power.isInteractive() && (keys == null || !keys.isKeyguardLocked());
   }
-  boolean permanent() { return expires == RemoteMode.ALWAYS; }
-  boolean active() { return RemoteMode.active(expires, SystemClock.elapsedRealtime()); }
+  public boolean permanent() { return expires == RemoteMode.ALWAYS; }
+  public boolean active() { return RemoteMode.active(expires, SystemClock.elapsedRealtime()); }
 
-  boolean start(boolean always) {
+  public boolean start(boolean always) {
     if (!(always ? supportedIme(service) : selected(service)) || !permitted()) return false;
     if (active() && permanent() == always) return true;
     stop();
@@ -165,7 +175,7 @@ final class AmazonInput {
     }
   }
 
-  void pauseForQuick() {
+  public void pauseForQuick() {
     disarmRecorder();
     hide();
   }
@@ -180,7 +190,7 @@ final class AmazonInput {
     }
   }
 
-  void onEvent(AccessibilityEvent e) {
+  public void onEvent(AccessibilityEvent e) {
     if (!active() || !interactive()) return;
     int type = e.getEventType();
     if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
@@ -205,7 +215,7 @@ final class AmazonInput {
     service.endRemoteRequest(null);
   }
 
-  void stop() {
+  public void stop() {
     if (expires == 0) return;
     android.util.Log.i("VoiceInputBridge", "Amazon session ended");
     expires = 0;
@@ -351,7 +361,7 @@ final class AmazonInput {
   private void recordingChanged(java.util.List<AudioRecordingConfiguration> configs) {
     boolean edge = quiet;
     quiet = configs.isEmpty();
-    if (Listen.foreground) return;
+    if (Listen.isForeground()) return;
     if (!edge || mic != null || window < 0 || chip == null || configs.size() != 1
         || !active() || !(permanent() ? supportedIme(service) : selected(service))
         || !permitted() || !interactive()) return;

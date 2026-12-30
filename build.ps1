@@ -1,4 +1,4 @@
-# © Murr · https://github.com/vtstv
+﻿# © Murr · https://github.com/vtstv
 #requires -Version 5.1
 param(
     [string]$Sdk = $env:ANDROID_HOME,
@@ -79,15 +79,15 @@ function Invoke-AndroidBuild {
     $flags = @('-encoding','UTF-8','--release','8','-classpath')
     Invoke-BuildTool javac ($flags + @($android,'-d',"$work/classes") + $src)
     Invoke-BuildTool javac ($flags + @("$work/classes;$android",'-d',"$work/test") + $tests)
-    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.WavTest')
-    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.LanguageTest')
-    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.ModelsTest')
-    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.PendingTextTest')
-    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.FieldPolicyTest')
-    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.UpdatePolicyTest')
-    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.MicTimingTest')
-    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.RemoteModeTest')
-    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.QuickSearchPolicyTest')
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.cloud.WavTest')
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.cloud.LanguageTest')
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.cloud.ModelsTest')
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.accessibility.PendingTextTest')
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.accessibility.FieldPolicyTest')
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.update.UpdatePolicyTest')
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.audio.MicTimingTest')
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.accessibility.RemoteModeTest')
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.accessibility.QuickSearchPolicyTest')
 
     $classes = (Get-ChildItem "$work/classes" -Recurse -Filter *.class).FullName
     Invoke-BuildTool "$tools/d8.bat" (@('--min-api','30','--lib',$android,'--output',$work) + $classes)
@@ -162,7 +162,10 @@ function Invoke-AndroidBuild {
         throw 'Release checksum mismatch.'
     }
     Write-Host "Verified $apk ($hash)"
-    if ($Release -and !$SkipPrune) { Remove-OldReleases $version }
+    if ($Release -and !$SkipPrune) {
+        Remove-OldReleases $version
+        Remove-OldGitHubReleases -Keep 3
+    }
 }
 
 $work = "build/$([guid]::NewGuid().ToString('N'))"

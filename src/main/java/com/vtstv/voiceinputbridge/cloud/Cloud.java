@@ -1,5 +1,5 @@
 // © Murr · https://github.com/vtstv
-package com.vtstv.voiceinputbridge;
+package com.vtstv.voiceinputbridge.cloud;
 
 import android.util.Base64;
 import java.io.*;
@@ -9,11 +9,11 @@ import java.nio.charset.StandardCharsets;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.*;
 
-final class Cloud {
+public final class Cloud {
   volatile HttpsURLConnection active;
   volatile boolean cancelled;
 
-  void cancel() {
+  public void cancel() {
     cancelled = true;
     new Thread(
             () -> {
@@ -23,11 +23,11 @@ final class Cloud {
         .start();
   }
 
-  static boolean validKey(boolean google, String key) {
+  public static boolean validKey(boolean google, String key) {
     return key != null && key.matches("[!-~]{12,256}") && google != key.startsWith("gsk_");
   }
 
-  static byte[] wav(byte[] pcm, int size) {
+  public static byte[] wav(byte[] pcm, int size) {
     ByteBuffer b = ByteBuffer.allocate(44 + size).order(ByteOrder.LITTLE_ENDIAN);
     b.putInt(0x46464952).putInt(size + 36).putInt(0x45564157).putInt(0x20746d66).putInt(16);
     b.putShort((short) 1)
@@ -39,11 +39,11 @@ final class Cloud {
     return b.putInt(0x61746164).putInt(size).put(pcm, 0, size).array();
   }
 
-  static byte[] utf(String s) {
+  public static byte[] utf(String s) {
     return s.getBytes(StandardCharsets.UTF_8);
   }
 
-  String transcribe(boolean google, String key, byte[] wav, String language, String model) throws Exception {
+  public String transcribe(boolean google, String key, byte[] wav, String language, String model) throws Exception {
     if (!Models.suitable(google, model)) throw new IOException();
     String endpoint =
         google

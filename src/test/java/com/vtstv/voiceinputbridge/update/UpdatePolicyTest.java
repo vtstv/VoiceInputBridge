@@ -1,5 +1,5 @@
 // © Murr · https://github.com/vtstv
-package com.vtstv.voiceinputbridge;
+package com.vtstv.voiceinputbridge.update;
 
 import java.net.URL;
 

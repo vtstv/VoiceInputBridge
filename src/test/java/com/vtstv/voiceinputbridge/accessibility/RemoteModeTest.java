@@ -1,5 +1,5 @@
 // © Murr · https://github.com/vtstv
-package com.vtstv.voiceinputbridge;
+package com.vtstv.voiceinputbridge.accessibility;
 
 public final class RemoteModeTest {
   private static void must(boolean condition) { if (!condition) throw new AssertionError(); }

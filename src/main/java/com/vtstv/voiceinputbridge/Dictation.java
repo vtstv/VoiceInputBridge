@@ -1,6 +1,16 @@
 // © Murr · https://github.com/vtstv
 package com.vtstv.voiceinputbridge;
 
+import com.vtstv.voiceinputbridge.accessibility.PendingText;
+import com.vtstv.voiceinputbridge.audio.Capture;
+import com.vtstv.voiceinputbridge.audio.MicTiming;
+import com.vtstv.voiceinputbridge.cloud.Cloud;
+import com.vtstv.voiceinputbridge.cloud.Language;
+import com.vtstv.voiceinputbridge.cloud.Models;
+import com.vtstv.voiceinputbridge.ui.MicIndicator;
+import com.vtstv.voiceinputbridge.ui.Page;
+import com.vtstv.voiceinputbridge.ui.Ui;
+
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -20,7 +30,7 @@ public class Dictation extends RecognitionService {
   private static final long KEEP_READY_MS = 5 * 60 * 1000L;
   private static int generation;
 
-  static void clearPending() {
+  public static void clearPending() {
     generation++;
     SmartReturn.abort();
     timer.removeCallbacks(expire);

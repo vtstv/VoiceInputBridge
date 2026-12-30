@@ -1,6 +1,15 @@
 // © Murr · https://github.com/vtstv
 package com.vtstv.voiceinputbridge;
 
+import com.vtstv.voiceinputbridge.accessibility.AmazonInput;
+import com.vtstv.voiceinputbridge.cloud.Cloud;
+import com.vtstv.voiceinputbridge.cloud.KeyImport;
+import com.vtstv.voiceinputbridge.cloud.Language;
+import com.vtstv.voiceinputbridge.cloud.Models;
+import com.vtstv.voiceinputbridge.ui.Page;
+import com.vtstv.voiceinputbridge.ui.Ui;
+import com.vtstv.voiceinputbridge.update.Updates;
+
 import android.app.AlertDialog;
 import android.content.*;
 import android.os.*;
@@ -536,7 +545,11 @@ public class Home extends Page {
     updateNotice();
   }
 
-  void choose(boolean g) {
+  public SharedPreferences preferences() {
+    return prefs;
+  }
+
+  public void choose(boolean g) {
     if (google != g) Dictation.clearPending();
     google = g;
     prefs.edit().putBoolean("gemini", g).apply();
