@@ -2,9 +2,9 @@
 
 Dictate into LeanKey with the Alexa Voice Remote. VoiceInputBridge sends a short recording to GroqCloud or Gemini and returns the transcript to the active text field. If Amazon search takes focus, **Universal Smart Return** can bring you back to the original app.
 
-[Download the latest release](https://github.com/vtstv/VoiceInputBridge/releases/latest) · [Quick start](#quick-start) · [Manual setup](#manual-setup) · [Update](#update) · [Uninstall](#uninstall) · [Troubleshooting](docs/setup.md#troubleshooting)
+[Download the latest release](https://github.com/vtstv/VoiceInputBridge/releases/latest) · [Quick start](#quick-start) · [Manual setup](#manual-setup) · [Recover voice input](#recover-voice-input) · [Update](#update) · [Uninstall](#uninstall) · [Troubleshooting](docs/setup.md#troubleshooting)
 
-![VoiceInputBridge on Fire TV before adding a key, with provider, model, language and insertion settings on the left and voice tests on the right](docs/images/fire-tv.png)
+![VoiceInputBridge on Fire TV before setup, with Check access highlighted in the header and available in the footer](docs/images/fire-tv.png)
 
 ## Quick start
 
@@ -41,6 +41,17 @@ The selected provider receives audio. Alexa may process the same button press in
 ## Update an API key
 
 Choose **Task → Update API key**, verify the TV address, select the provider and enter the new key. Click **Update API key**, compare codes and choose **Save key** on the TV. **Cancel** keeps the existing key. This action needs no APK and leaves permissions and services unchanged.
+
+## Recover voice input
+
+If tapping the LeanKey microphone opens a dark screen, check permissions before reinstalling.
+
+1. **On Fire TV**, open VoiceInputBridge. The app checks access each time you return. Select **Check access** at the bottom of the screen. The button reads **Permissions** when all checks pass.
+2. Select **Request microphone** if prompted and approve the system dialog. For missing keyboard permissions, select **LeanKey settings** and review access on the TV. Return to VoiceInputBridge to check again.
+3. **If Fire TV hides a control**, enable ADB Debugging and open the [Linux or Windows installer](docs/installer.md#check-permissions). Choose **Task → Check permissions**, select the TV and click **Check permissions**. Review the report. **Yes** grants only missing permissions and checks them again. **No** leaves the TV unchanged.
+4. Turn off ADB Debugging and retry the LeanKey microphone in the search field.
+
+The desktop check needs no APK or API key. It leaves the keyboard, recognizer and accessibility settings unchanged.
 
 ## Dictation models
 

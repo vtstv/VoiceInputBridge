@@ -9,7 +9,7 @@ import tempfile
 
 HERE = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
 DATA = HERE / "VoiceInputBridge.local"
-TASKS = ("Install and configure", "Update only", "Update API key", "Uninstall")
+TASKS = ("Install and configure", "Update only", "Update API key", "Check permissions", "Uninstall")
 
 
 def private_ip(value):

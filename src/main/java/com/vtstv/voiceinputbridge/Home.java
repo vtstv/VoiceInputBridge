@@ -14,7 +14,7 @@ public class Home extends Page {
   private KeyImport pairing;
   private Setting providerRow, keyRow, modelRow, languageRow, modeRow;
   private TextView notice;
-  private Button test;
+  private Button test, permissions;
   private Thread loading;
   private String attempted;
   private EditText search;
@@ -141,6 +141,11 @@ public class Home extends Page {
     LinearLayout bottom = footer();
     bottom.setGravity(Gravity.CENTER_VERTICAL);
     bottom.addView(new Space(this), new LinearLayout.LayoutParams(0, 1, 1));
+    LinearLayout checks = new LinearLayout(this);
+    bottom.addView(checks, dp(176), -2);
+    permissions = button(checks, getString(R.string.permissions), v -> showPermissions());
+    permissions.setTextSize(14);
+    permissions.setSingleLine();
     LinearLayout languages = new LinearLayout(this);
     bottom.addView(languages, dp(232), -2);
     Button uiLanguage = button(languages, getString(R.string.ui_language) + "  ·  "
@@ -401,7 +406,92 @@ public class Home extends Page {
     super.onDestroy();
   }
 
+  private static final String KEYBOARD = "org.liskovsoft.androidtv.rukeyboard";
+  private static final String AUDIO = android.Manifest.permission.RECORD_AUDIO;
+  private static final int REQUEST_MIC = 12;
+
+  private void openPermissions(String pkg) {
+    try {
+      startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+          android.net.Uri.fromParts("package", pkg, null)));
+    } catch (ActivityNotFoundException | SecurityException e) {
+      toast(getString(R.string.desktop_check));
+    }
+  }
+
+  private boolean granted(String pkg, String permission) {
+    return getPackageManager().checkPermission(permission, pkg)
+        == android.content.pm.PackageManager.PERMISSION_GRANTED;
+  }
+
+  private String permissionLine(String app, int label, boolean allowed) {
+    return app + " · " + getString(label) + " — "
+        + getString(allowed ? R.string.allowed : R.string.denied);
+  }
+
+  private final class PermissionReport {
+    final boolean own = granted(getPackageName(), AUDIO);
+    boolean keyboardMissing;
+    boolean absent;
+    final StringBuilder report = new StringBuilder(permissionLine("VoiceInputBridge", R.string.microphone, own));
+
+    PermissionReport() {
+      try {
+        String[] requested = getPackageManager().getPackageInfo(KEYBOARD,
+            android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions;
+        String[] names = {AUDIO, android.Manifest.permission.READ_EXTERNAL_STORAGE,
+            android.Manifest.permission.WRITE_EXTERNAL_STORAGE};
+        int[] labels = {R.string.microphone, R.string.read_files, R.string.write_files};
+        for (int i = 0; i < names.length; i++) {
+          if (i > 0 && (requested == null || !java.util.Arrays.asList(requested).contains(names[i]))) continue;
+          boolean allowed = granted(KEYBOARD, names[i]);
+          keyboardMissing |= !allowed;
+          report.append("\n").append(permissionLine("LeanKey", labels[i], allowed));
+        }
+      } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+        absent = true;
+        report.append("\n").append(getString(R.string.no_keyboard));
+      }
+    }
+  }
+
+  private void showPermissions() {
+    PermissionReport state = new PermissionReport();
+    boolean own = state.own;
+    boolean keyboardMissing = state.keyboardMissing;
+    StringBuilder report = state.report;
+    if (keyboardMissing || !own) report.append("\n\n").append(getString(R.string.desktop_check));
+    AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(R.string.permissions)
+        .setMessage(report).setNegativeButton(android.R.string.cancel, null);
+    if (!own) {
+      dialog.setPositiveButton(R.string.ask_mic, (d, i) -> requestPermissions(new String[] {AUDIO}, REQUEST_MIC));
+      dialog.setNeutralButton(R.string.settings, (d, i) -> openPermissions(getPackageName()));
+    } else if (keyboardMissing) {
+      dialog.setPositiveButton(R.string.keyboard_settings, (d, i) -> openPermissions(KEYBOARD));
+    }
+    dialog.show();
+  }
+
+  @Override
+  public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+    super.onRequestPermissionsResult(code, names, results);
+    if (code == REQUEST_MIC && !isFinishing() && !isDestroyed()) {
+      updateNotice();
+      showPermissions();
+    }
+  }
+
   private void updateNotice() {
+    if (permissions != null) {
+      PermissionReport state = new PermissionReport();
+      boolean missing = !state.own || state.keyboardMissing || state.absent;
+      permissions.setText(getString(missing ? R.string.check_access : R.string.permissions));
+      if (missing) {
+        notice.setTextColor(0xffffce89);
+        notice.setText(R.string.check_access);
+        return;
+      }
+    }
     boolean needsAccess = mode() == 2 && !SmartReturn.connected();
     notice.setTextColor(!hasKey() || needsAccess ? 0xffffce89 : MINT);
     notice.setText(!hasKey() ? getString(R.string.required) : loading != null ? getString(R.string.loading)

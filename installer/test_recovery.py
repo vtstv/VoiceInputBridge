@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from bridge import ACCESS, APP, IME, KB, SERVICE, SMART, VOICE, SetupError
-from recovery import DEFAULT, ENABLED, Record, record_path, uninstall
+from recovery import DEFAULT, ENABLED, Record, check_permissions, record_path, uninstall
 from test_bridge import FakeDevice
 
 
@@ -69,6 +69,59 @@ class RemovalTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         self.tv = TV()
+
+    def test_check_only_and_repair(self):
+        tv = self.tv
+        tv.packages.update({APP: "first", KB: "first"})
+        initial = tv.state.copy()
+        existing = (KB, "android.permission.READ_EXTERNAL_STORAGE")
+        tv.grants.append(existing)
+        summary = check_permissions(tv, "TV", lambda _: False)
+        self.assertIn("Missing", summary)
+        self.assertFalse(record_path(tv).exists())
+        self.assertEqual(tv.grants, [existing])
+        self.assertEqual(check_permissions(tv, "TV", lambda _: True).count("Granted"), 4)
+        self.assertEqual(len(tv.grants), 4)
+        self.assertEqual(tv.state, initial)
+        check_permissions(tv, "TV", lambda _: self.fail("Nothing to grant"))
+        self.assertEqual(len(tv.grants), 4)
+        self.remove(True)
+        self.assertEqual(tv.grants, [existing])
+
+    def test_check_refuses_changed_installation(self):
+        tv = self.tv
+        tv.packages.update({APP: "first", KB: "first"})
+
+        def replace_keyboard(_):
+            tv.packages[KB] = "second"
+            return True
+
+        with self.assertRaises(SetupError):
+            check_permissions(tv, "TV", replace_keyboard)
+        self.assertFalse(tv.grants)
+
+    def test_no_grants_when_app_missing(self):
+        with self.assertRaises(SetupError):
+            check_permissions(self.tv, "TV", lambda _: True)
+        self.assertFalse(self.tv.grants)
+
+    def test_check_does_not_use_other_profile(self):
+        info = ("    android.permission.RECORD_AUDIO\n  User 0: installed=true\n"
+                "    runtime permissions:\n  User 10: installed=true\n"
+                "    android.permission.RECORD_AUDIO: granted=true")
+        with patch.object(self.tv, "shell", return_value=info):
+            status = self.tv.permission_status()
+        self.assertEqual(len(status), 2)
+        self.assertFalse(any(status.values()))
+
+    def test_check_verifies_failed_grant(self):
+        tv = self.tv
+        tv.packages.update({APP: "first", KB: "first"})
+        shell = tv.shell
+        with patch.object(tv, "shell", side_effect=lambda *a: "" if a[:2] == ("pm", "grant") else shell(*a)):
+            with self.assertRaises(SetupError):
+                check_permissions(tv, "TV", lambda _: True)
+        self.assertFalse(tv.grants)
 
     def remove(self, *answers):
         choices = iter(answers)

@@ -119,6 +119,42 @@ class Record:
             self.save()
 
 
+def check_permissions(tv, model, confirm):
+    if tv.shell("am", "get-current-user") != "0":
+        raise SetupError(tr("Switch to the primary Fire TV user before managing installation."))
+    if not tv.installed(APP) or not tv.installed(KB):
+        raise SetupError(tr("Install both VoiceInputBridge and LeanKey first."))
+    status = tv.permission_status()
+    names = dict(RECORD_AUDIO=tr("Microphone"), READ_EXTERNAL_STORAGE=tr("Read shared storage"),
+                 WRITE_EXTERNAL_STORAGE=tr("Write shared storage"))
+
+    def report(values):
+        lines = [model]
+        for (package, perm), granted in values.items():
+            app = "LeanKey" if package == KB else "VoiceInputBridge"
+            state = tr("Granted") if granted else tr("Missing")
+            lines.append(f"{app} · {names[perm.split('.')[-1]]} — {state}")
+        return "\n".join(lines)
+
+    summary = report(status)
+    if all(status.values()):
+        return summary
+    identity = record_path(tv)
+    stamps = [installation(tv, p) for p in (APP, KB)]
+    if not confirm(summary + "\n\n" + tr("Grant only the missing permissions on this TV?")):
+        return summary + "\n" + tr("Cancelled. No changes were made.")
+    if (identity != record_path(tv) or not all(stamps)
+            or stamps != [installation(tv, p) for p in (APP, KB)]
+            or status != tv.permission_status()):
+        raise SetupError(tr("Device or permissions changed. Run the check again."))
+    tv.record = Record.begin(tv)
+    tv.grant_missing(status)
+    final = tv.permission_status()
+    if final.keys() != status.keys() or not all(final.values()):
+        raise SetupError(tr("Device or permissions changed. Run the check again."))
+    return report(final)
+
+
 def remove_package(tv, package):
     if not tv.installed(package):
         return

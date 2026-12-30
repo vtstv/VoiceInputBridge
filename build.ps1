@@ -4,6 +4,7 @@ param(
     [string]$Sdk = $env:ANDROID_HOME,
     [string]$KeyStore,
     [string]$KeyAlias,
+    [string]$ReleaseKeyDirectory,
     [switch]$Release
 )
 $ErrorActionPreference = 'Stop'
@@ -12,6 +13,7 @@ if ($Release) {
     . "$PSScriptRoot/release-history.ps1"
     if ($env:OS -ne 'Windows_NT' -or $KeyStore -or $KeyAlias) { throw 'Use -Release on Windows without custom key parameters.' }
     $secrets = Join-Path (Split-Path $PSScriptRoot) '.secrets/VoiceInputBridge'
+    if ($ReleaseKeyDirectory) { $secrets = (Resolve-Path -LiteralPath $ReleaseKeyDirectory).Path }
     $KeyStore = Join-Path $secrets 'release.p12'
     $KeyAlias = 'voiceinputbridge'
     $credential = Join-Path $secrets 'password.dpapi'

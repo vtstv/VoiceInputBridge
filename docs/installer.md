@@ -18,6 +18,16 @@ Use a trusted, writable directory. Both Linux and Windows store wizard data in `
 
 Delete `settings.json` and `language` to reset preferences while retaining recovery. API keys are never stored in this folder. ADB manages its own computer authorization separately.
 
+## Check permissions
+
+1. Enable ADB debugging and switch to the primary Fire TV profile. Select **Check permissions** under **Task**.
+2. Select the TV with **Find Fire TV** or enter its address. Locate ADB and click **Check permissions**.
+3. Review the device and each permission. Choose **No** to keep the report without changing the TV. If all permissions are granted, there is no prompt.
+4. Choose **Yes** only if you trust both apps. The installer grants missing microphone access to VoiceInputBridge and LeanKey. It also restores shared storage read and write access if requested by this LeanKey build.
+5. Check the final report. If interrupted, run the check again. Test the LeanKey microphone and turn off ADB debugging when finished.
+
+This task leaves APKs, keys, keyboard selection and services unchanged. It records added LeanKey grants for uninstall. Keep the local recovery folder. The report checks Android runtime permissions only. It cannot certify audio routing, cloud access or recognition.
+
 ## Update API key
 
 Select **Update API key**, choose GroqCloud or Gemini, enter the replacement and confirm matching codes. Select **Save key** on Fire TV. The app activates the provider and refreshes its model list. Check the result using **Test voice**. Saving on the TV does not revoke the previous key at the provider.

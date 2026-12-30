@@ -82,4 +82,15 @@
   <string name="same_field">Tap the LeanKey mic in the same field within 45 seconds.</string>
   <string name="browser">Open %1$s in a browser.</string>
   <string name="finish_send">Finish and send</string>
+  <string name="permissions">Permissions</string>
+  <string name="check_access">Check access</string>
+  <string name="allowed">Granted</string>
+  <string name="denied">Missing</string>
+  <string name="microphone">Microphone</string>
+  <string name="read_files">Read shared storage</string>
+  <string name="write_files">Write shared storage</string>
+  <string name="no_keyboard">LeanKey is not installed.</string>
+  <string name="ask_mic">Request microphone</string>
+  <string name="keyboard_settings">LeanKey settings</string>
+  <string name="desktop_check">Allow access in Fire TV settings. If unavailable, use Check permissions in the desktop installer.</string>
 </resources>

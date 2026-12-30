@@ -82,4 +82,15 @@
   <string name="same_field">Drücken Sie innerhalb von 45 Sekunden im selben Feld das LeanKey-Mikrofon.</string>
   <string name="browser">Öffnen Sie %1$s im Browser.</string>
   <string name="finish_send">Beenden und senden</string>
+  <string name="permissions">Berechtigungen</string>
+  <string name="check_access">Zugriff prüfen</string>
+  <string name="allowed">Erlaubt</string>
+  <string name="denied">Fehlt</string>
+  <string name="microphone">Mikrofon</string>
+  <string name="read_files">Dateien lesen</string>
+  <string name="write_files">Dateien schreiben</string>
+  <string name="no_keyboard">LeanKey ist nicht installiert.</string>
+  <string name="ask_mic">Mikrofon anfragen</string>
+  <string name="keyboard_settings">LeanKey-Einstellungen</string>
+  <string name="desktop_check">Erlauben Sie den Zugriff in den Fire TV-Einstellungen. Falls das nicht möglich ist, wählen Sie „Berechtigungen prüfen“ im Installationsprogramm auf dem Computer.</string>
 </resources>

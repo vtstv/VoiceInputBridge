@@ -173,27 +173,43 @@ class Device:
                 raise SetupError(tr("Settings changed on the TV. Restore them manually."))
             self.undo.pop()
 
+    def permission_status(self):
+        status = {}
+        for package in (APP, KB):
+            info = self.shell("dumpsys", "package", package)
+            # Other profiles may have different runtime grants.
+            blocks = re.split(r"(?m)^\s*User (\d+):[^\n]*", info)
+            primary = info if len(blocks) == 1 else ""
+            for user, body in zip(blocks[1::2], blocks[2::2]):
+                if user == "0":
+                    primary = body
+                    break
+            for name in ("RECORD_AUDIO", "READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"):
+                perm = "android.permission." + name
+                if name != "RECORD_AUDIO" and (package != KB or perm not in info):
+                    continue
+                if not primary or perm not in info:
+                    raise SetupError(tr("Cannot verify permissions. Check both apps on the TV."))
+                status[package, perm] = perm + ": granted=true" in primary
+        return status
+
+    def grant_missing(self, status):
+        for (package, perm), granted in status.items():
+            if granted:
+                continue
+            self.shell("pm", "grant", package, perm)
+            if not self.permission_status().get((package, perm)):
+                raise SetupError(tr("Could not grant ") + perm.split(".")[-1])
+            if self.record and package == KB:
+                self.record.grant(perm)
+
     def configure(self, smart):
         if IME not in self.shell("ime", "list", "-a", "-s").splitlines():
             raise SetupError(tr("The required LeanKey keyboard is missing."))
         before = self.setting("default_input_method")
         if "/" not in before:
             raise SetupError(tr("Choose a default keyboard on the TV first."))
-        for package in (APP, KB):
-            info = self.shell("dumpsys", "package", package)
-            permissions = ["RECORD_AUDIO"]
-            if package == KB:
-                permissions += ["READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE"]
-            for name in permissions:
-                perm = "android.permission." + name
-                if perm not in info and name != "RECORD_AUDIO":
-                    continue
-                if perm + ": granted=true" not in info:
-                    self.shell("pm", "grant", package, perm)
-                    if perm + ": granted=true" not in self.shell("dumpsys", "package", package):
-                        raise SetupError(tr("Could not grant ") + name)
-                    if self.record and package == KB:
-                        self.record.grant(perm)
+        self.grant_missing(self.permission_status())
         if before != IME:
             if self.record:
                 self.record.change("default_input_method", before)

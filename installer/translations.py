@@ -4,6 +4,19 @@ import local_state
 
 LANGUAGES = {"English": "en", "Русский": "ru", "Deutsch": "de"}
 MESSAGES = {
+    'Check permissions': ('Проверить разрешения', 'Berechtigungen prüfen'),
+    'Check both apps first. Repair requires confirmation. No APK or API key needed.': (
+        'Проверка двух приложений. Восстановление только с подтверждением. APK и ключ API не нужны.',
+        'Beide Apps prüfen. Änderungen nur nach Bestätigung. Keine APK und kein API-Schlüssel erforderlich.'),
+    'Install both VoiceInputBridge and LeanKey first.': ('Сначала установите VoiceInputBridge и LeanKey.', 'Installieren Sie zuerst VoiceInputBridge und LeanKey.'),
+    'Microphone': ('Микрофон', 'Mikrofon'),
+    'Read shared storage': ('Чтение файлов', 'Dateien lesen'),
+    'Write shared storage': ('Запись файлов', 'Dateien schreiben'),
+    'Granted': ('Разрешено', 'Erlaubt'),
+    'Missing': ('Нет доступа', 'Fehlt'),
+    'Grant only the missing permissions on this TV?': ('Выдать на этой приставке только недостающие разрешения?', 'Nur die fehlenden Berechtigungen auf diesem Gerät erteilen?'),
+    'Cannot verify permissions. Check both apps on the TV.': ('Проверка не удалась. Проверьте оба приложения на приставке.', 'Prüfung fehlgeschlagen. Prüfen Sie beide Apps am Fernseher.'),
+    'Device or permissions changed. Run the check again.': ('Устройство или разрешения изменились. Повторите проверку.', 'Gerät oder Berechtigungen geändert. Bitte erneut prüfen.'),
     'Close without saving?': ('Закрыть без сохранения?', 'Ohne Speichern schließen?'),
     'Find Fire TV': ('Найти Fire TV', 'Fire TV suchen'),
     'Searching the local network…': ('Поиск в локальной сети…', 'Lokales Netzwerk wird durchsucht…'),

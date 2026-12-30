@@ -16,7 +16,7 @@ from translations import tr
 from tkinter import filedialog, ttk
 
 from bridge import APP, KB, Device, SetupError
-from recovery import Record, uninstall
+from recovery import Record, check_permissions, uninstall
 
 FROZEN = getattr(sys, "frozen", False)
 HERE = Path(sys.executable if FROZEN else __file__).resolve().parent
@@ -150,6 +150,7 @@ class Setup:
         self.go = ttk.Button(box, text="Continue", style="Main.TButton", command=self.start)
         self.go.grid(row=10, column=1, columnspan=2, sticky="ew", padx=(8, 0))
         self.key_label = box.grid_slaves(row=7, column=0)[0]
+        self.key_options = [widget for row in (6, 7) for widget in box.grid_slaves(row=row)]
         self.install_options = [widget for row in (3, 4, 5, 8) for widget in box.grid_slaves(row=row)]
         self.action.trace_add("write", self.select_task)
         self.enable()
@@ -255,6 +256,7 @@ class Setup:
     def select_task(self, *_):
         self.enable()
         self.note.set({
+            "Check permissions": tr("Check both apps first. Repair requires confirmation. No APK or API key needed."),
             "Uninstall": tr("Review removal before confirming. The app and its saved keys will be deleted. No APK is needed."),
             "Update only": tr("Keep your keys, keyboard and service settings."),
             "Update API key": tr("Choose the provider and enter a new key. No APK or permission changes are needed."),
@@ -266,24 +268,30 @@ class Setup:
             item.state(["disabled" if self.busy else "!disabled"])
         self.undo.state(["!disabled" if self.previous and self.previous.undo and not self.busy
                          else "disabled"])
+        checking = self.action.get() == "Check permissions"
         removing = self.action.get() == "Uninstall"
         key_only = self.action.get() == "Update API key"
         self.key_label.configure(text=tr("New API key") if key_only else tr("API key (optional)"))
-        for widget in self.install_options:
-            if key_only:
+        for widget in self.key_options:
+            if checking:
                 widget.grid_remove()
             else:
                 widget.grid()
-        self.go.configure(text=tr("Review removal") if removing else
+        for widget in self.install_options:
+            if key_only or checking:
+                widget.grid_remove()
+            else:
+                widget.grid()
+        self.go.configure(text=tr("Check permissions") if checking else tr("Review removal") if removing else
                           tr("Update API key") if key_only else tr("Continue"))
-        if key_only:
+        if key_only or checking:
             self.undo.grid_remove()
         else:
             self.undo.grid()
         if self.bundled:
             for item in self.fields[4:6]:
                 item.state(["disabled"])
-        if removing:
+        if removing or checking:
             self.key.set("")
             for item in self.fields[4:]:
                 item.state(["disabled"])
@@ -343,7 +351,7 @@ class Setup:
                 self.note.set(str(e))
                 return
         task = "Restore" if restore else self.action.get()
-        key = "" if task in ("Restore", "Update only", "Uninstall") else self.key.get().strip()
+        key = "" if task in ("Restore", "Update only", "Uninstall", "Check permissions") else self.key.get().strip()
         if task == "Update API key" and not key:
             self.note.set(tr("Enter an API key first."))
             return
@@ -409,6 +417,10 @@ class Setup:
             self.status(tr("Connecting… Approve the debugging prompt on Fire TV."))
             model = device.connect()
             model = f"{model} ({device.serial.split(':')[0]})"
+            if task == "Check permissions":
+                self.status(tr("Check permissions"))
+                result = check_permissions(device, model, self.confirm)
+                return
             if task == "Uninstall":
                 self.status(tr("Checking the TV and local setup record…"))
                 result = uninstall(device, model, self.confirm)

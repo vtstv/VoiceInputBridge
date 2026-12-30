@@ -115,7 +115,7 @@ The app cannot identify the original field. Check the destination before pressin
 | Symptom | What to check |
 | --- | --- |
 | Missing launcher tile | Look under **TV Apps** or run `adb shell am start -n com.vtstv.voiceinputbridge/.Home`. |
-| Black screen after selecting the microphone | Check all three LeanKey grants. Its permissions screen crashed on the tested build when access was missing. |
+| Black screen after selecting the microphone | Use **Check permissions** in the installer or check microphone access for both apps and both LeanKey storage grants. Its permissions screen crashed on the tested build when access was missing. |
 | Only Alexa opens | Select the keyboard microphone first. The remote button alone still invokes Alexa. |
 | Test voice works but the field stays empty | Verify the service setting and the active keyboard. A separate recognition window lost the original field on the tested device. |
 | Another app cannot dictate | Its own speech client may be incompatible. Restore the previous service below. |
