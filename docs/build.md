@@ -13,7 +13,7 @@ The script compiles Java, runs WAV, language selection, single-use transcript, f
 
 ### Maintainer release
 
-Double-click **release.cmd** or run `.\build.ps1 -Release` from PowerShell. The script runs tests, builds, aligns and signs the APK, checks the certificate and writes the APK and SHA-256 file to `release/<version>/`. Increase both manifest version fields for each update. Keep the matching source ZIP alongside the signed APK. Git ignores the entire release directory.
+Run `.\build.ps1 -Release` from PowerShell. The script runs tests, builds, aligns and signs the APK, checks the certificate and writes the APK and SHA-256 file to `release/<version>/`. Increase both manifest version fields for each update. Keep the matching source ZIP alongside the signed APK. Git ignores the entire release directory.
 
 After a successful signed APK build, the script keeps the three highest numeric versions under `release/`, including their installers and source archives. Debug builds and failed signing checks leave existing releases untouched. Move any historical builds you want to keep outside `release/` before building. Cleanup skips links and folders with unexpected contents. Rebuilding a version outside the top three skips pruning to preserve the new output.
 
@@ -21,11 +21,7 @@ By default, the local release key lives in `../.secrets/VoiceInputBridge/release
 
 ### Offline backup
 
-Before reinstalling Windows or moving computers, make a portable backup. Use a secure removable drive and a new filename. Choose a long unique password at the prompt and keep it in a separate password manager. Compare the displayed certificate fingerprint with the one above, ignoring case and colons.
-
-```powershell
-.\backup-key.ps1 -Destination E:\VoiceInputBridge-backup.p12
-```
+Before reinstalling Windows or moving computers, make a portable backup of `release.p12` with a strong unique password stored in a separate password manager. Compare the displayed certificate fingerprint with the one above, ignoring case and colons.
 
 To restore on another Windows machine, create a private `..\.secrets\VoiceInputBridge` folder accessible only to your account. Copy the backup there as `release.p12` without overwriting an existing key. Run the following in the repository and confirm the signer check passes.
 

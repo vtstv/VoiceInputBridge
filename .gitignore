@@ -25,6 +25,9 @@ VoiceInputBridge.local/
 .secrets/
 secrets/
 /release/
+backup-key.ps1
+release.cmd
+release-history.ps1
 *.pem
 *.key
 *.log
