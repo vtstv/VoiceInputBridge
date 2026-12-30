@@ -6,15 +6,11 @@
   <string name="api_key">API-Schlüssel</string>
   <string name="model">Modell</string>
   <string name="speech_language">Diktiersprache</string>
-  <string name="insertion">Texteinfügung</string>
   <string name="voice_test">Sprachtest</string>
   <string name="instructions">Testen Sie die Alexa-Sprachfernbedienung.</string>
   <string name="test">Sprache testen</string>
   <string name="keyboard">Erkannter Text erscheint hier</string>
   <string name="privacy">Audio geht an den Anbieter. Auch Alexa kann es verarbeiten.</string>
-  <string name="automatic">Automatisch</string>
-  <string name="two_step">In zwei Schritten</string>
-  <string name="smart">Intelligente Rückkehr</string>
   <string name="enable">Aktivieren Sie Smart Return in den Bedienungshilfen.</string>
   <string name="replace_key">API-Schlüssel für %1$s ersetzen</string>
   <string name="enter_key">API-Schlüssel für %1$s eingeben</string>
@@ -104,19 +100,11 @@
   <string name="install_help">Erlauben Sie VoiceInputBridge unter Entwickleroptionen → Unbekannte Apps installieren. Kehren Sie anschließend zurück. Nach dem Update können Sie die Berechtigung wieder deaktivieren.</string>
   <string name="install_failed">Fire TV konnte die Installation nicht starten. Wählen Sie „Nur aktualisieren“ im Installationsprogramm auf dem Computer.</string>
   <string name="verifying_update">Gespeichertes Update wird geprüft…</string>
-  <string name="remote_title">Automatische Spracheingabe</string>
-  <string name="remote_start">Automatik starten · 10 Min.</string>
   <string name="remote_ready">Bereit · Alexa gedrückt halten</string>
   <string name="remote_processing">Transkription läuft</string>
-  <string name="remote_warning">Öffnen Sie ein beliebiges leeres Textfeld. Auf Bereit warten und Alexa gedrückt halten. Für 10 Minuten kann eine passende Sprachaufnahme Audio an %1$s senden, auch wenn eine andere App sie startet. Amazon kann Audio ebenfalls verarbeiten. Zum Beenden VoiceInputBridge erneut öffnen.</string>
   <string name="remote_always_title">Immer bereit</string>
-  <string name="remote_always_off">Immer bereit · Aus</string>
-  <string name="remote_always_on">Immer bereit · An (ausschalten)</string>
+  <string name="remote_always_off">Aus</string>
+  <string name="remote_always_on">An</string>
   <string name="remote_always_enable">Immer bereit aktivieren</string>
   <string name="remote_always_warning">Die Einstellung bleibt bis zum Ausschalten aktiv, auch nach einem Neustart der App. Bereit erscheint in jedem sicheren leeren Textfeld (Passwörter, OTP, Karten und API-Schlüssel bleiben ausgeschlossen). Eine passende Sprachaufnahme kann Audio an %1$s senden, auch wenn sie von einer anderen App gestartet wurde. Amazon kann Audio ebenfalls verarbeiten. Sprechen Sie keine vertraulichen Informationen, solange Bereit sichtbar ist. Die Einstellung lässt sich jederzeit in VoiceInputBridge ausschalten.</string>
-  <string name="quick_title">SmartTube-Schnellsuche</string>
-  <string name="quick_off">SmartTube · Aus</string>
-  <string name="quick_on">SmartTube · Schnell</string>
-  <string name="quick_enable">Schnellsuche aktivieren</string>
-  <string name="quick_warning">Beim Auswählen des SmartTube-Beta-Mikrofons bereitet VoiceInputBridge die Aufnahme sofort vor. Auf die Mikrofonbereitschaft warten, Alexa gedrückt halten und loslassen, um Audio an %1$s zu senden und das Ergebnis automatisch zurückzugeben. Alexa kann Audio ebenfalls verarbeiten. Smart Return kann die Amazon-Suchergebnisse einmal schließen. Die Schnellsuche lässt sich jederzeit in VoiceInputBridge ausschalten.</string>
 </resources>

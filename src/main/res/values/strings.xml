@@ -6,15 +6,11 @@
   <string name="api_key">API key</string>
   <string name="model">Model</string>
   <string name="speech_language">Dictation language</string>
-  <string name="insertion">Insertion</string>
   <string name="voice_test">Voice test</string>
   <string name="instructions">Check recognition with your Alexa Voice Remote.</string>
   <string name="test">Test voice</string>
   <string name="keyboard">Recognized text appears here</string>
   <string name="privacy">Audio goes to your provider. Alexa may also process it.</string>
-  <string name="automatic">Automatic</string>
-  <string name="two_step">Two-step</string>
-  <string name="smart">Universal Smart Return</string>
   <string name="enable">Enable Smart Return in Accessibility.</string>
   <string name="replace_key">Replace %1$s API key</string>
   <string name="enter_key">Enter %1$s API key</string>
@@ -104,19 +100,11 @@
   <string name="install_help">Allow VoiceInputBridge to install apps under Developer Options → Install unknown apps. Return here to continue. You can turn this off after updating.</string>
   <string name="install_failed">Fire TV could not open the installer. Use Update only in the desktop installer.</string>
   <string name="verifying_update">Verifying the saved update…</string>
-  <string name="remote_title">Auto voice input</string>
-  <string name="remote_start">Start auto mode · 10 min</string>
   <string name="remote_ready">Ready · Hold Alexa</string>
   <string name="remote_processing">Transcribing</string>
-  <string name="remote_warning">Open any empty text field. Wait for Ready and hold Alexa. For 10 minutes a matching voice recording can send audio to %1$s, even if another app started it. Amazon may also process audio. Reopen VoiceInputBridge to stop.</string>
   <string name="remote_always_title">Always ready</string>
-  <string name="remote_always_off">Always ready · Off</string>
-  <string name="remote_always_on">Always ready · On (turn off)</string>
+  <string name="remote_always_off">Off</string>
+  <string name="remote_always_on">On</string>
   <string name="remote_always_enable">Enable always ready</string>
   <string name="remote_always_warning">This setting stays enabled until you turn it off, including after app restart. Ready is shown in any safe empty text field (passwords, OTP, cards and API keys stay excluded). A matching voice recording can send audio to %1$s even if started by another app. Amazon may also process audio. Do not speak private information while Ready is visible. Turn this setting off in VoiceInputBridge at any time.</string>
-  <string name="quick_title">SmartTube quick search</string>
-  <string name="quick_off">SmartTube · Off</string>
-  <string name="quick_on">SmartTube · Quick</string>
-  <string name="quick_enable">Enable quick search</string>
-  <string name="quick_warning">When you select the native SmartTube Beta microphone, VoiceInputBridge will prepare audio capture immediately. Wait for Mic ready, hold Alexa, and release to send audio to %1$s and return the result automatically. Alexa may also process audio. Smart Return may close the Amazon search results once. Disable quick search in VoiceInputBridge any time.</string>
 </resources>

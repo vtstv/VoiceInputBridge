@@ -15,8 +15,7 @@ public class Home extends Page {
   private final Updates updates = new Updates(this);
   private Setting providerRow, keyRow, modelRow, languageRow, modeRow;
   private TextView notice;
-  private Button test, permissions, remote, remoteAlways, quickMode;
-  private TextView keyboardTitle;
+  private Button test, permissions;
   private Thread loading;
   private String attempted;
   private EditText search;
@@ -115,7 +114,7 @@ public class Home extends Page {
     keyRow = new Setting(settings, getString(R.string.api_key), this::editKey);
     modelRow = new Setting(settings, getString(R.string.model), this::pickModel);
     languageRow = new Setting(settings, getString(R.string.speech_language), this::pickLanguage);
-    modeRow = new Setting(settings, getString(R.string.insertion), this::pickMode);
+    modeRow = new Setting(settings, getString(R.string.remote_always_title), this::toggleAlways);
 
     body.addView(new Space(this), dp(20), 1);
     LinearLayout preview = panel(body, 46, 24, 0xff153e48);
@@ -133,23 +132,10 @@ public class Home extends Page {
       startActivityForResult(
           new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).setPackage(getPackageName()), 1);
     });
-    quickMode = button(action, getString(R.string.quick_off), v -> toggleQuick());
-    quickMode.setSingleLine();
-    quickMode.setAutoSizeTextTypeUniformWithConfiguration(11, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-    ((LinearLayout.LayoutParams) quickMode.getLayoutParams()).rightMargin = 0;
+    ((LinearLayout.LayoutParams) test.getLayoutParams()).rightMargin = 0;
     preview.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1));
-    keyboardTitle = caption(preview, getString(R.string.remote_title), 15, MINT);
     search = field(getString(R.string.keyboard), false);
     preview.addView(search, -1, dp(48));
-    LinearLayout remoteRow = new LinearLayout(this);
-    preview.addView(remoteRow);
-    remote = button(remoteRow, getString(R.string.remote_start), v -> startRemote());
-    remote.setSingleLine();
-    remote.setAutoSizeTextTypeUniformWithConfiguration(11, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-    remoteAlways = button(remoteRow, getString(R.string.remote_always_off), v -> toggleAlways());
-    remoteAlways.setSingleLine();
-    remoteAlways.setAutoSizeTextTypeUniformWithConfiguration(11, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-    ((LinearLayout.LayoutParams) remoteAlways.getLayoutParams()).rightMargin = 0;
     caption(preview, getString(R.string.privacy), 13, GREY)
         .setPadding(0, dp(10), 0, 0);
     LinearLayout bottom = row();
@@ -197,36 +183,14 @@ public class Home extends Page {
     dialog.getListView().setSelection(current);
   }
 
-  private String[] modes() {
-    return new String[] {getString(R.string.automatic), getString(R.string.two_step), getString(R.string.smart)};
-  }
-
-  private int mode() {
-    return prefs.getBoolean(SmartReturn.PREF, true) ? 2
-        : prefs.getBoolean(Dictation.TWO_STEP, false) ? 1 : 0;
-  }
-
-  private void startRemote() {
-    if (!hasKey()) { editKey(); return; }
-    if (!granted(getPackageName(), AUDIO)) { showPermissions(); return; }
-    if (!SmartReturn.connected()) { toast(getString(R.string.enable)); return; }
-    new AlertDialog.Builder(this).setTitle(R.string.remote_title)
-        .setMessage(getString(R.string.remote_warning, provider()))
-        .setNegativeButton(android.R.string.cancel, null)
-        .setPositiveButton(R.string.remote_start, (d, i) -> {
-          if (SmartReturn.startRemote()) finish();
-          else toast(getString(R.string.enable));
-        }).show();
-  }
-
   private void toggleAlways() {
     if (prefs.getBoolean(AmazonInput.PREF_ALWAYS, true)) {
       prefs.edit().putBoolean(AmazonInput.PREF_ALWAYS, false).apply();
       SmartReturn.stopRemote();
       keyboardMode();
+      updateNotice();
       return;
     }
-    if (!AmazonInput.supportedIme(this)) return;
     if (!hasKey()) { editKey(); return; }
     if (!granted(getPackageName(), AUDIO)) { showPermissions(); return; }
     if (!SmartReturn.connected()) { toast(getString(R.string.enable)); return; }
@@ -237,45 +201,13 @@ public class Home extends Page {
           prefs.edit().putBoolean(AmazonInput.PREF_ALWAYS, true).apply();
           SmartReturn.syncRemote();
           keyboardMode();
-          finish();
-        }).show();
-  }
-
-  private void toggleQuick() {
-    if (prefs.getBoolean(QuickSearchPolicy.PREF, true)) {
-      prefs.edit().putBoolean(QuickSearchPolicy.PREF, false).apply();
-      keyboardMode();
-      return;
-    }
-    new AlertDialog.Builder(this).setTitle(R.string.quick_title)
-        .setMessage(getString(R.string.quick_warning, provider()))
-        .setNegativeButton(android.R.string.cancel, null)
-        .setPositiveButton(R.string.quick_enable, (d, i) -> {
-          prefs.edit().putBoolean(QuickSearchPolicy.PREF, true).apply();
-          keyboardMode();
+          updateNotice();
         }).show();
   }
 
   private void keyboardMode() {
-    quickMode.setText(getString(prefs.getBoolean(QuickSearchPolicy.PREF, true)
-        ? R.string.quick_on : R.string.quick_off));
-    boolean amazon = AmazonInput.selected(this);
     boolean always = prefs.getBoolean(AmazonInput.PREF_ALWAYS, true);
-    keyboardTitle.setText(getString(R.string.remote_title));
-    search.setVisibility(View.VISIBLE);
-    ((View)remote.getParent()).setVisibility(View.VISIBLE);
-    remote.setVisibility(always ? View.GONE : View.VISIBLE);
-    remoteAlways.setVisibility(View.VISIBLE);
-    remoteAlways.setText(getString(always ? R.string.remote_always_on : R.string.remote_always_off));
-    modeRow.label.setText(getString(R.string.remote_title));
-    modeRow.value.setText(getString(always ? R.string.smart : mode() == 2 ? R.string.smart : R.string.automatic));
-    modeRow.setFocusable(true);
-    modeRow.setClickable(true);
-    modeRow.arrow.setVisibility(View.VISIBLE);
-  }
-
-  private void pickMode() {
-    toggleAlways();
+    modeRow.value.setText(getString(always ? R.string.remote_always_on : R.string.remote_always_off));
   }
 
   private void editKey() {
@@ -577,7 +509,7 @@ public class Home extends Page {
         return;
       }
     }
-    boolean needsAccess = (AmazonInput.selected(this) || mode() == 2) && !SmartReturn.connected();
+    boolean needsAccess = prefs.getBoolean(AmazonInput.PREF_ALWAYS, true) && !SmartReturn.connected();
     notice.setTextColor(!hasKey() || needsAccess ? 0xffffce89 : MINT);
     notice.setText(!hasKey() ? getString(R.string.required) : loading != null ? getString(R.string.loading)
         : needsAccess ? getString(R.string.access) : getString(R.string.status, provider()));
