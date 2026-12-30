@@ -8,6 +8,11 @@ final class UpdatePolicy {
   static final String LATEST = "https://api.github.com/repos/" + REPO + "/releases/latest";
   static final int MAX_APK = 16 * 1024 * 1024;
 
+  static boolean canResume(long started, long now, int boot, int currentBoot, int task, int currentTask) {
+    return started >= 0 && now >= started && now - started < 10 * 60 * 1000L
+        && boot >= 0 && boot == currentBoot && task >= 0 && task == currentTask;
+  }
+
   static boolean valid(String version) {
     return version.matches("(0|[1-9][0-9]{0,8})(\\.(0|[1-9][0-9]{0,8})){2}");
   }

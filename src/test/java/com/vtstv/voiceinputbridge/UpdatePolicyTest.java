@@ -9,6 +9,12 @@ public class UpdatePolicyTest {
   }
 
   public static void main(String[] args) throws Exception {
+    require(UpdatePolicy.canResume(100, 600099, 5, 5, 1, 1));
+    require(!UpdatePolicy.canResume(100, 600100, 5, 5, 1, 1));
+    require(!UpdatePolicy.canResume(100, 90, 5, 5, 1, 1));
+    require(!UpdatePolicy.canResume(100, 101, 5, 6, 1, 1));
+    require(!UpdatePolicy.canResume(100, 101, -1, -1, 1, 1));
+    require(!UpdatePolicy.canResume(100, 101, 5, 5, 1, 2));
     require(UpdatePolicy.newer("1.10.0", "1.9.9"));
     require(UpdatePolicy.newer("2.0.0", "1.99.99"));
     require(UpdatePolicy.newer("1.11.1", "1.11.0"));

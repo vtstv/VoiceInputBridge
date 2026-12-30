@@ -103,4 +103,5 @@
   <string name="download_update">Update laden</string>
   <string name="install_help">Erlauben Sie VoiceInputBridge unter Entwickleroptionen → Unbekannte Apps installieren. Kehren Sie anschließend zurück. Nach dem Update können Sie die Berechtigung wieder deaktivieren.</string>
   <string name="install_failed">Fire TV konnte die Installation nicht starten. Wählen Sie „Nur aktualisieren“ im Installationsprogramm auf dem Computer.</string>
+  <string name="verifying_update">Gespeichertes Update wird geprüft…</string>
 </resources>

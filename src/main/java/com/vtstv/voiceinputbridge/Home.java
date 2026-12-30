@@ -412,7 +412,7 @@ public class Home extends Page {
   protected void onDestroy() {
     if (loading != null) loading.interrupt();
     loading = null;
-    updates.close();
+    updates.cancelWork();
     super.onDestroy();
   }
 
@@ -512,6 +512,7 @@ public class Home extends Page {
   protected void onResume() {
     super.onResume();
     SmartReturn.observeConnection(this::updateNotice);
+    updates.resumeIfPending();
     updateNotice();
   }
 
@@ -553,7 +554,6 @@ public class Home extends Page {
 
   protected void onActivityResult(int code, int result, Intent data) {
     super.onActivityResult(code, result, data);
-    if (code == Updates.SETTINGS) { updates.returned(); return; }
     if (code == 1 && result == RESULT_OK && data != null) {
       search.setText(data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS).get(0));
       android.util.Log.i("VoiceInputBridge", "Test field received result");

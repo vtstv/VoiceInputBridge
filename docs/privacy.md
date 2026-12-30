@@ -14,7 +14,9 @@
 
 **Test voice** sends audio after you select Start and finish speaking. **Use text** confirms the transcript after upload. Cancelling after upload cannot recall the request.
 
-**Manual updates** contact the public GitHub Releases API only when you select **Check for updates**. GitHub receives ordinary connection information including the public IP address. No API keys, transcripts, device identifiers or recordings are sent with the request. The app downloads the APK only after confirmation, checks its size, SHA-256 digest, package name, version and signing certificate, then offers it to the system installer using a temporary read grant. The APK stays in private cache until Android clears it or a later manual check removes files older than a day. Permission to install apps is optional for dictation.
+**Manual updates** contact the public GitHub Releases API only when you select **Check for updates**. GitHub receives ordinary connection information including the public IP address. No API keys, transcripts, device identifiers or recordings are sent with the request. The app downloads the APK only after confirmation, checks its size, SHA-256 digest, package name, version and signing certificate, then offers it to the system installer using a temporary read grant. The APK stays in private cache until Android clears it or a later manual check removes files older than a day.
+
+**Resuming an update.** Opening the installation permission screen saves a one-time record in private preferences with the version, size, digest, task ID, boot count and elapsed time. Returning to the same task within 10 minutes resumes verification locally, without another request to GitHub. Returning without permission discards the request. Permission to install apps is optional for dictation.
 
 **Model discovery** sends an authenticated HTTPS request to the selected provider when its catalog is missing, expires or is refreshed manually. It sends no recording or transcript. The app stores model IDs, the selected ID and the last successful refresh time in private preferences. Catalog discovery does not test inference or check billing.
 

@@ -235,10 +235,12 @@ Turn off ADB Debugging if enabled only for setup. Dictation works without the co
 
 ### On Fire TV
 
-1. Open VoiceInputBridge and select **Check for updates** at the bottom of the screen. The app checks the latest stable GitHub release only when you press this button.
-2. Review the installed and available versions. Choose **Download update** or **Cancel**.
-3. If prompted, select **Open settings** and allow VoiceInputBridge under **Developer Options → Install unknown apps**. Return to the app and confirm the update in the Fire TV installer.
-4. Reopen VoiceInputBridge if it closes. You can turn off the installation permission after updating.
+1. Select **Check for updates** at the bottom of VoiceInputBridge. This is the only time the app checks GitHub for a new stable release.
+2. Review the versions and select **Download update** or **Cancel**.
+3. If prompted, select **Open settings**. Under **Developer Options → Install unknown apps**, allow VoiceInputBridge. Press **Back** to return within 10 minutes.
+4. Confirm the update in the Fire TV installer. Reopen VoiceInputBridge if it closes. You can turn off the installation permission afterwards.
+
+If Fire OS restarts VoiceInputBridge while you grant permission, the app verifies the saved APK again and continues without downloading it twice. If you decline access, reboot the TV or return after 10 minutes, select **Check for updates** again when ready.
 
 This method needs no computer or ADB. Before opening the installer, VoiceInputBridge checks the download size, SHA-256 digest, package ID, version, Android compatibility and signing certificate. Updating in place preserves keys and settings.
 
