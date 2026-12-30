@@ -19,11 +19,11 @@ adb connect TV_IP:5555
 adb devices
 ```
 
-The commands in this guide assume one connected device. With several, use `adb -s TV_IP:5555` before each device command. [Install VoiceInputBridge](../README.md#install) before selecting its service.
+The commands in this guide assume one connected device. With several, use `adb -s TV_IP:5555` before each device command. [Install VoiceInputBridge](manual.md#install) before selecting its service.
 
 ## Amazon keyboard (beta)
 
-This is the alternative to the LeanKey microphone workflow. Select the stock Amazon keyboard, enable VoiceInputBridge Smart Return and grant microphone access. Open VoiceInputBridge and confirm a ten-minute session. Focus an empty search field in Filmix or SmartTube Beta and wait for the **Ready** indicator before holding Alexa. Reopen VoiceInputBridge or change keyboards to end the session. Alexa can still insert a result first; the beta mode will not overwrite a changed field. If there is no Ready indicator or the field is incompatible, return to LeanKey.
+This is the alternative to the LeanKey microphone workflow. Select the stock Amazon keyboard, enable VoiceInputBridge Smart Return and grant microphone access. Open VoiceInputBridge and confirm a ten-minute session or enable **Always ready** (1.15.0+). The settings window closes after confirmation; this is intentional. Focus an empty search field in Filmix or SmartTube Beta and wait for the **Ready** indicator before holding Alexa. Reopening VoiceInputBridge ends a temporary session. Always ready stores the preference across restarts until turned off, pauses when LeanKey is selected, and only arms inside supported fields. Fire OS may disable the accessibility service if you force-stop VoiceInputBridge. In that case, re-enable Smart Return; the saved Always ready setting is retained. Alexa can still insert a result first; the beta mode will not overwrite a changed field. If there is no Ready indicator or the field is incompatible, return to LeanKey.
 
 [Privacy and data flow](privacy.md) describes the recording trigger and limitations.
 
@@ -57,7 +57,7 @@ Open **VoiceInputBridge → Dictation language**. Use Up or Down to move one row
 
 ## Verify automatic insertion
 
-After [selecting the service](../README.md#install), check the setting.
+After [selecting the service](manual.md#install), check the setting.
 
 ```sh
 adb shell settings get secure voice_recognition_service

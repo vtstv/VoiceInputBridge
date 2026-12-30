@@ -111,4 +111,9 @@
   <string name="remote_ready">Ready · Hold Alexa</string>
   <string name="remote_processing">Transcribing</string>
   <string name="remote_warning">Open an empty Filmix or SmartTube Beta search field. Wait for Ready and hold Alexa. For 10 minutes a matching voice recording can send audio to %1$s, even if another app started it. Amazon may also process audio. Reopen VoiceInputBridge to stop.</string>
+  <string name="remote_always_title">Always ready (beta)</string>
+  <string name="remote_always_off">Always ready · Off</string>
+  <string name="remote_always_on">Always ready · On (turn off)</string>
+  <string name="remote_always_enable">Enable always ready</string>
+  <string name="remote_always_warning">This setting stays enabled until you turn it off, including after app restart. Ready is shown only in an empty supported search field with the Amazon keyboard. A matching voice recording can send audio to %1$s even if started by another app. Amazon may also process audio. Do not speak private information while Ready is visible. Turn this setting off in VoiceInputBridge at any time.</string>
 </resources>

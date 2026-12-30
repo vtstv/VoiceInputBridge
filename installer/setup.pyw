@@ -518,7 +518,7 @@ class Setup:
             if setup and not key:
                 result += tr("Save your API key on the TV if needed. ")
             if setup and amazon:
-                result += tr("Start the ten-minute Amazon keyboard mode on Fire TV. Turn off ADB Debugging when finished.")
+                result += tr("Enable Amazon keyboard readiness on Fire TV. Turn off ADB Debugging when finished.")
             else:
                 if setup and smart:
                     result += tr("Choose Insertion → Universal Smart Return. ")

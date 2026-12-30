@@ -1,0 +1,21 @@
+// © Murr · https://github.com/vtstv
+package com.vtstv.voiceinputbridge;
+
+final class RemoteMode {
+  static final long TEMP_MS = 600_000L;
+  static final long ALWAYS = Long.MAX_VALUE;
+  static long deadline(long now, boolean permanent) { return permanent ? ALWAYS : now + TEMP_MS; }
+  static boolean active(long deadline, long now) { return deadline != 0 && now < deadline; }
+  static boolean shouldMonitor(boolean amazon, boolean permission, boolean optedIn) {
+    return amazon && permission && optedIn;
+  }
+  static boolean mayArm(boolean active, boolean visible, boolean interactive,
+                        boolean keyboard, boolean field, boolean quiet) {
+    return active && visible && interactive && keyboard && field && quiet;
+  }
+  static boolean captureContext(String origin, String top, boolean allowTransition) {
+    if (origin == null || top == null || !FieldPolicy.remoteSupported(origin)) return false;
+    return origin.equals(top) || (allowTransition && ("com.amazon.vizzini".equals(top)
+        || "com.amazon.tv.launcher".equals(top) || "com.amazon.tv.ime".equals(top)));
+  }
+}

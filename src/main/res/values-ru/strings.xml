@@ -111,4 +111,9 @@
   <string name="remote_ready">Готово · Удерживайте Alexa</string>
   <string name="remote_processing">Распознавание</string>
   <string name="remote_warning">Откройте пустое поле поиска Filmix или SmartTube Beta. Дождитесь сигнала готовности и удерживайте Alexa. В течение 10 минут подходящая запись голоса может отправить звук в %1$s, даже если её начало другое приложение. Звук может обработать и Amazon. Для остановки снова откройте VoiceInputBridge.</string>
+  <string name="remote_always_title">Постоянная готовность (бета)</string>
+  <string name="remote_always_off">Всегда готов · Выкл.</string>
+  <string name="remote_always_on">Всегда готов · Вкл. (выключить)</string>
+  <string name="remote_always_enable">Включить постоянный режим</string>
+  <string name="remote_always_warning">Настройка остаётся включённой до отключения, в том числе после перезапуска приложения. Готовность видна только в пустом поле поддерживаемого поиска со штатной клавиатурой Amazon. Подходящая голосовая запись может отправить звук в %1$s, даже если её запустило другое приложение. Amazon также может обработать звук. Не произносите конфиденциальную информацию, пока виден индикатор. Режим можно отключить в VoiceInputBridge.</string>
 </resources>

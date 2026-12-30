@@ -3,6 +3,9 @@ package com.vtstv.voiceinputbridge;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.Intent;
+import android.content.Context;
+import android.database.ContentObserver;
+import android.provider.Settings;
 import android.os.*;
 import android.util.Log;
 import android.view.accessibility.*;
@@ -17,11 +20,36 @@ public final class SmartReturn extends AccessibilityService {
   private static SmartReturn service;
   private final AmazonInput remote = new AmazonInput(this);
   private boolean remoteRequest;
+  private ContentObserver keyboardObserver;
+
+  private boolean persistentRequested() {
+    return getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean(AmazonInput.PREF_ALWAYS, false);
+  }
+
+  private void syncAlways() {
+    boolean selected = AmazonInput.selected(this);
+    boolean permission = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == 0;
+    if (RemoteMode.shouldMonitor(selected, permission, persistentRequested())) {
+      if (!remote.permanent()) remote.start(true);
+    } else if (!selected || !permission || remote.permanent()) {
+      remote.stop();
+    }
+  }
+
+  static void syncRemote() {
+    if (service != null) service.syncAlways();
+  }
+
+  static void returnToHome() {
+    if (service == null) return;
+    service.remote.stop();
+    service.syncAlways();
+  }
 
   static boolean startRemote() {
     if (service == null || service.active) return false;
     service.reset();
-    return service.remote.start();
+    return service.remote.start(false);
   }
 
   static void stopRemote() {
@@ -57,6 +85,8 @@ public final class SmartReturn extends AccessibilityService {
     try { return remoteField(root, app, window, true) >= 0; }
     finally { root.recycle(); }
   }
+
+  boolean remoteSearchActive() { return remoteRequest && search; }
 
   void endRemoteRequest(String text) {
     if (!remoteRequest) return;
@@ -122,11 +152,23 @@ public final class SmartReturn extends AccessibilityService {
 
   protected void onServiceConnected() {
     service = this;
+    if (keyboardObserver == null) {
+      keyboardObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
+        @Override public void onChange(boolean selfChange) { syncAlways(); }
+      };
+      getContentResolver().registerContentObserver(
+          Settings.Secure.getUriFor(Settings.Secure.DEFAULT_INPUT_METHOD), false, keyboardObserver);
+    }
+    syncAlways();
     if (connectionListener != null) connectionListener.run();
     log("connected");
   }
 
   public boolean onUnbind(Intent i) {
+    if (keyboardObserver != null) {
+      getContentResolver().unregisterContentObserver(keyboardObserver);
+      keyboardObserver = null;
+    }
     remote.stop();
     reset();
     if (service == this) {
@@ -139,6 +181,17 @@ public final class SmartReturn extends AccessibilityService {
   public void onInterrupt() {
     remote.stop();
     reset();
+  }
+
+  @Override public void onDestroy() {
+    if (keyboardObserver != null) {
+      getContentResolver().unregisterContentObserver(keyboardObserver);
+      keyboardObserver = null;
+    }
+    remote.stop();
+    reset();
+    if (service == this) service = null;
+    super.onDestroy();
   }
 
   private static void log(String s) {

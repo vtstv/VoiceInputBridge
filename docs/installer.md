@@ -20,7 +20,7 @@ Delete `settings.json` and `language` to reset preferences while retaining recov
 
 ## Keyboard mode
 
-For the established LeanKey workflow, leave **Use Amazon keyboard (beta)** unchecked. For Amazon, select the stock keyboard on the TV first, then check this option. Setup leaves the current keyboard and recognizer untouched and grants only VoiceInputBridge microphone and Smart Return access. LeanKey is not installed or required. Start the explicit ten-minute session on the TV; the desktop installer does not start voice capture.
+For the established LeanKey workflow, leave **Use Amazon keyboard (beta)** unchecked. For Amazon, select the stock keyboard on the TV first, then check this option. Setup leaves the current keyboard and recognizer untouched and grants only VoiceInputBridge microphone and Smart Return access. LeanKey is not installed or required. Start the explicit temporary or Always ready session on the TV; the desktop installer does not start voice capture or enable permanent readiness.
 
 ## Check permissions
 

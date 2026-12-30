@@ -86,6 +86,7 @@ function Invoke-AndroidBuild {
     Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.FieldPolicyTest')
     Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.UpdatePolicyTest')
     Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.MicTimingTest')
+    Invoke-BuildTool java @('-cp',"$work/test;$work/classes;$android",'com.vtstv.voiceinputbridge.RemoteModeTest')
 
     $classes = (Get-ChildItem "$work/classes" -Recurse -Filter *.class).FullName
     Invoke-BuildTool "$tools/d8.bat" (@('--min-api','30','--lib',$android,'--output',$work) + $classes)

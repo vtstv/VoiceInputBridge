@@ -11,12 +11,16 @@ import android.view.*;
 import android.view.accessibility.*;
 import android.widget.TextView;
 
-/** One explicit, time-limited Fire TV session. Recorder metadata is not proof of an Alexa press. */
-final class AmazonInput extends AudioManager.AudioRecordingCallback {
+/** Explicit opt-in; observe recorder metadata only while showing Ready in a supported field. */
+final class AmazonInput {
+  static final String PREF_ALWAYS = "amazonAutoAlways";
   private final SmartReturn service;
   private final Handler ui = new Handler(Looper.getMainLooper());
   private long expires;
   private boolean quiet;
+  private boolean scopeSet;
+  private AudioManager.AudioRecordingCallback recordingCallback;
+  private String captureApp;
   private int window = -1;
   private String app;
   private TextView chip;
@@ -41,9 +45,13 @@ final class AmazonInput extends AudioManager.AudioRecordingCallback {
 
   private void windows(boolean enable) {
     AccessibilityServiceInfo info = service.getServiceInfo();
-    if (info == null) return;
+    if (info == null) {
+      if (enable) throw new IllegalStateException("Accessibility unavailable");
+      return;
+    }
     int flag = AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
     if (enable) {
+      if (scopeSet) return;
       previousFlags = info.flags;
       previousPackages = info.packageNames == null ? null : info.packageNames.clone();
       info.flags |= flag;
@@ -54,25 +62,36 @@ final class AmazonInput extends AudioManager.AudioRecordingCallback {
           "com.filmix.tv", "org.smarttube.beta"
       };
     } else {
+      if (!scopeSet) return;
       info.flags = previousFlags;
       info.packageNames = previousPackages;
     }
     service.setServiceInfo(info);
+    scopeSet = enable;
   }
 
-  boolean start() {
-    if (!selected(service) || expires != 0
-        || service.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != 0) return false;
-    expires = SystemClock.elapsedRealtime() + 600000;
+  private boolean permitted() {
+    return service.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == 0;
+  }
+  private boolean interactive() {
+    PowerManager power = service.getSystemService(PowerManager.class);
+    android.app.KeyguardManager keys = service.getSystemService(android.app.KeyguardManager.class);
+    return power != null && power.isInteractive() && (keys == null || !keys.isKeyguardLocked());
+  }
+  boolean permanent() { return expires == RemoteMode.ALWAYS; }
+  boolean active() { return RemoteMode.active(expires, SystemClock.elapsedRealtime()); }
+
+  boolean start(boolean always) {
+    if (!selected(service) || !permitted()) return false;
+    if (active() && permanent() == always) return true;
+    stop();
+    expires = RemoteMode.deadline(SystemClock.elapsedRealtime(), always);
     waitingReason = "";
     try {
       windows(true);
-      AudioManager audio = service.getSystemService(AudioManager.class);
-      quiet = audio.getActiveRecordingConfigurations().isEmpty();
-      audio.registerAudioRecordingCallback(this, ui);
-      android.util.Log.i("VoiceInputBridge", "Amazon session started");
+      android.util.Log.i("VoiceInputBridge", always ? "Amazon always mode started" : "Amazon session started");
       ui.post(watch);
-      ui.postDelayed(this::stop, 600000);
+      if (!always) ui.postDelayed(this::stop, RemoteMode.TEMP_MS);
       return true;
     } catch (RuntimeException unavailable) {
       stop();
@@ -80,24 +99,65 @@ final class AmazonInput extends AudioManager.AudioRecordingCallback {
     }
   }
 
-  void stop() {
-    if (expires == 0) return;
-    android.util.Log.i("VoiceInputBridge", "Amazon session ended");
-    expires = 0;
+  private boolean armRecorder() {
+    if (recordingCallback != null) return quiet;
+    AudioManager audio = service.getSystemService(AudioManager.class);
+    if (audio == null || !audio.getActiveRecordingConfigurations().isEmpty()) return false;
+    quiet = true;
+    AudioManager.AudioRecordingCallback next = new AudioManager.AudioRecordingCallback() {
+      @Override public void onRecordingConfigChanged(java.util.List<AudioRecordingConfiguration> configs) {
+        if (recordingCallback != this) return;
+        try { recordingChanged(configs); }
+        catch (RuntimeException unavailable) {
+          stop(); // Never keep a microphone session after an unexpected callback failure.
+        }
+      }
+    };
+    recordingCallback = next;
+    try {
+      audio.registerAudioRecordingCallback(next, ui);
+      // Do not arm a recording that began before the indicator could be shown.
+      if (!audio.getActiveRecordingConfigurations().isEmpty()) {
+        disarmRecorder();
+        return false;
+      }
+      return true;
+    } catch (RuntimeException unavailable) {
+      disarmRecorder();
+      return false;
+    }
+  }
+
+  private void disarmRecorder() {
+    AudioManager.AudioRecordingCallback old = recordingCallback;
+    recordingCallback = null;
+    quiet = false;
+    if (old != null) {
+      try { service.getSystemService(AudioManager.class).unregisterAudioRecordingCallback(old); }
+      catch (RuntimeException unavailable) { /* Stale callbacks are ignored by identity. */ }
+    }
+  }
+
+  private void cancelCapture() {
     generation++;
-    ui.removeCallbacksAndMessages(null);
     if (mic != null) mic.closed = true;
     if (cloud != null) cloud.cancel();
     mic = null;
     cloud = null;
+    captureApp = null;
     hide();
     service.endRemoteRequest(null);
-    try {
-      service.getSystemService(AudioManager.class).unregisterAudioRecordingCallback(this);
-      windows(false);
-    } catch (RuntimeException disconnected) {
-      // The service can be unbound during a session.
-    }
+  }
+
+  void stop() {
+    if (expires == 0) return;
+    android.util.Log.i("VoiceInputBridge", "Amazon session ended");
+    expires = 0;
+    ui.removeCallbacksAndMessages(null);
+    disarmRecorder();
+    cancelCapture();
+    try { windows(false); }
+    catch (RuntimeException disconnected) { /* Unbound service; never keep recording. */ }
   }
 
   private void hide() {
@@ -159,7 +219,7 @@ final class AmazonInput extends AudioManager.AudioRecordingCallback {
   }
 
   private boolean ready() {
-    if (!quiet) return waiting("audio-busy");
+    if (!interactive()) return waiting("screen-inactive");
     if (!keyboard()) return waiting("keyboard-unavailable");
     AccessibilityNodeInfo root = service.getRootInActiveWindow();
     if (root == null) return waiting("active-window-unavailable");
@@ -168,7 +228,10 @@ final class AmazonInput extends AudioManager.AudioRecordingCallback {
       if (!supported(pkg)) return waiting("unsupported-window");
       int id = service.remoteField(root, pkg, -1, false);
       if (id < 0) return waiting("empty-focused-field-unavailable");
-      if (window != id || !pkg.equals(app)) {
+      boolean idle = armRecorder();
+      if (!RemoteMode.mayArm(active(), true, interactive(), true, true, idle))
+        return waiting("audio-busy");
+      if (window != id || !pkg.equals(app) || chip == null) {
         if (!show(R.string.remote_ready)) return waiting("overlay-unavailable");
         waitingReason = "";
         android.util.Log.i("VoiceInputBridge", "Amazon input ready");
@@ -181,12 +244,16 @@ final class AmazonInput extends AudioManager.AudioRecordingCallback {
 
   private final Runnable watch = new Runnable() {
     public void run() {
-      if (SystemClock.elapsedRealtime() >= expires || !selected(service)) {
+      if (!active() || !selected(service) || !permitted()) {
         stop();
         return;
       }
       try {
-        if (mic == null && !ready()) hide();
+        if (mic == null) {
+          if (!ready()) { disarmRecorder(); hide(); }
+        } else if (!interactive() || leftCaptureContext()) {
+          cancelCapture();
+        }
       } catch (RuntimeException unavailable) {
         stop();
         return;
@@ -195,18 +262,42 @@ final class AmazonInput extends AudioManager.AudioRecordingCallback {
     }
   };
 
-  @Override public void onRecordingConfigChanged(java.util.List<AudioRecordingConfiguration> configs) {
+  private String activePackage() {
+    AccessibilityNodeInfo root = service.getRootInActiveWindow();
+    if (root == null) return null;
+    try { return String.valueOf(root.getPackageName()); }
+    finally { root.recycle(); }
+  }
+
+  private boolean inCaptureContext(String current) {
+    // The launcher is permitted only for an observed Alexa search transition,
+    // never for an ordinary home-screen visit.
+    boolean transientAmazon = !"com.amazon.tv.launcher".equals(current) || service.remoteSearchActive();
+    return RemoteMode.captureContext(captureApp, current, transientAmazon);
+  }
+
+  private boolean leftCaptureContext() {
+    String current = activePackage();
+    return current != null && !inCaptureContext(current);
+  }
+
+  private void recordingChanged(java.util.List<AudioRecordingConfiguration> configs) {
     boolean edge = quiet;
     quiet = configs.isEmpty();
-    if (!edge || mic != null || window < 0 || configs.size() != 1
-        || SystemClock.elapsedRealtime() >= expires) return;
+    if (!edge || mic != null || window < 0 || chip == null || configs.size() != 1
+        || !active() || !selected(service) || !permitted() || !interactive()) return;
     AudioRecordingConfiguration config = configs.get(0);
     if (config.getClientAudioSource() != MediaRecorder.AudioSource.VOICE_RECOGNITION
-        || config.getFormat().getSampleRate() != 16000 || !selected(service) || !keyboard()
+        || config.getFormat().getSampleRate() != 16000 || !keyboard()
         || !service.remoteField(app, window)) return;
+    captureApp = app;
     window = -1;
     app = null;
-    show(R.string.listening);
+    disarmRecorder();
+    if (!show(R.string.listening)) {
+      cancelCapture();
+      return;
+    }
     final Capture session = mic = new Capture();
     final Cloud provider = cloud = new Cloud();
     final int id = ++generation;
@@ -222,8 +313,15 @@ final class AmazonInput extends AudioManager.AudioRecordingCallback {
       SharedPreferences prefs = service.getSharedPreferences("settings", Context.MODE_PRIVATE);
       boolean google = prefs.getBoolean("gemini", false);
       String key = Page.vault(prefs, google ? "Gemini" : "GroqCloud", null);
-      if (key.isEmpty() || generation != id || !selected(service)) return;
-      ui.post(() -> { if (id == generation) show(R.string.remote_processing); });
+      if (key.isEmpty() || generation != id || !selected(service) || !permitted()) return;
+      // The UI thread verifies the captured session still belongs to the original
+      // app or the known Amazon transition before speech can leave the device.
+      java.util.concurrent.FutureTask<Boolean> allowed = new java.util.concurrent.FutureTask<>(() ->
+          generation == id && active() && selected(service) && permitted() && interactive()
+              && inCaptureContext(activePackage())
+              && show(R.string.remote_processing));
+      if (!ui.post(allowed) || !allowed.get(2, java.util.concurrent.TimeUnit.SECONDS)
+          || generation != id) return;
       result = provider.transcribe(google, key, wav,
           Language.resolve(prefs.getString(Language.PREF, Language.DEFAULT)), Models.selected(prefs, google));
     } catch (Exception failed) {
@@ -234,8 +332,9 @@ final class AmazonInput extends AudioManager.AudioRecordingCallback {
         if (generation != id) return;
         mic = null;
         cloud = null;
+        captureApp = null;
         hide();
-        service.endRemoteRequest(SystemClock.elapsedRealtime() < deadline ? text : null);
+        service.endRemoteRequest(SystemClock.elapsedRealtime() < deadline && selected(service) ? text : null);
       });
     }
   }

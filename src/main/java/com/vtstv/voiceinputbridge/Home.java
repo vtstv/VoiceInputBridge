@@ -15,7 +15,7 @@ public class Home extends Page {
   private final Updates updates = new Updates(this);
   private Setting providerRow, keyRow, modelRow, languageRow, modeRow;
   private TextView notice;
-  private Button test, permissions, remote;
+  private Button test, permissions, remote, remoteAlways;
   private TextView keyboardTitle;
   private Thread loading;
   private String attempted;
@@ -143,6 +143,10 @@ public class Home extends Page {
     remote = button(remoteRow, getString(R.string.remote_start), v -> startRemote());
     remote.setSingleLine();
     remote.setAutoSizeTextTypeUniformWithConfiguration(11, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+    remoteAlways = button(remoteRow, getString(R.string.remote_always_off), v -> toggleAlways());
+    remoteAlways.setSingleLine();
+    remoteAlways.setAutoSizeTextTypeUniformWithConfiguration(11, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+    ((LinearLayout.LayoutParams) remoteAlways.getLayoutParams()).rightMargin = 0;
     caption(preview, getString(R.string.privacy), 13, GREY)
         .setPadding(0, dp(10), 0, 0);
     LinearLayout bottom = row();
@@ -212,11 +216,37 @@ public class Home extends Page {
         }).show();
   }
 
+  private void toggleAlways() {
+    if (prefs.getBoolean(AmazonInput.PREF_ALWAYS, false)) {
+      prefs.edit().putBoolean(AmazonInput.PREF_ALWAYS, false).apply();
+      SmartReturn.stopRemote();
+      keyboardMode();
+      return;
+    }
+    if (!AmazonInput.selected(this)) return;
+    if (!hasKey()) { editKey(); return; }
+    if (!granted(getPackageName(), AUDIO)) { showPermissions(); return; }
+    if (!SmartReturn.connected()) { toast(getString(R.string.enable)); return; }
+    new AlertDialog.Builder(this).setTitle(R.string.remote_always_title)
+        .setMessage(getString(R.string.remote_always_warning, provider()))
+        .setNegativeButton(android.R.string.cancel, null)
+        .setPositiveButton(R.string.remote_always_enable, (d, i) -> {
+          prefs.edit().putBoolean(AmazonInput.PREF_ALWAYS, true).apply();
+          SmartReturn.syncRemote();
+          keyboardMode();
+          finish();
+        }).show();
+  }
+
   private void keyboardMode() {
     boolean amazon = AmazonInput.selected(this);
+    boolean always = prefs.getBoolean(AmazonInput.PREF_ALWAYS, false);
     keyboardTitle.setText(amazon ? getString(R.string.remote_title) : "LeanKey");
     search.setVisibility(amazon ? View.GONE : View.VISIBLE);
-    ((View)remote.getParent()).setVisibility(amazon ? View.VISIBLE : View.GONE);
+    ((View)remote.getParent()).setVisibility(amazon || always ? View.VISIBLE : View.GONE);
+    remote.setVisibility(amazon && !always ? View.VISIBLE : View.GONE);
+    remoteAlways.setVisibility(amazon || always ? View.VISIBLE : View.GONE);
+    remoteAlways.setText(getString(always ? R.string.remote_always_on : R.string.remote_always_off));
     modeRow.label.setText(amazon ? getString(R.string.remote_title) : getString(R.string.insertion));
     modeRow.value.setText(amazon ? getString(R.string.smart) : modes()[mode()]);
     modeRow.setFocusable(!amazon);
@@ -225,7 +255,7 @@ public class Home extends Page {
   }
 
   private void pickMode() {
-    if (AmazonInput.selected(this)) { startRemote(); return; }
+    if (AmazonInput.selected(this)) { toggleAlways(); return; }
     select(getString(R.string.insertion), modes(), mode(), i -> {
       Dictation.clearPending();
       prefs.edit().putBoolean(Dictation.TWO_STEP, i == 1)
@@ -543,7 +573,7 @@ public class Home extends Page {
   @Override
   protected void onResume() {
     super.onResume();
-    SmartReturn.stopRemote();
+    SmartReturn.returnToHome();
     keyboardMode();
     SmartReturn.observeConnection(this::updateNotice);
     updates.resumeIfPending();

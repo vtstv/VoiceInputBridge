@@ -111,4 +111,9 @@
   <string name="remote_ready">Bereit · Alexa gedrückt halten</string>
   <string name="remote_processing">Transkription läuft</string>
   <string name="remote_warning">Ein leeres Suchfeld in Filmix oder SmartTube Beta öffnen. Auf Bereit warten und Alexa gedrückt halten. Für 10 Minuten kann eine passende Sprachaufnahme Audio an %1$s senden, auch wenn eine andere App sie startet. Amazon kann Audio ebenfalls verarbeiten. Zum Beenden VoiceInputBridge erneut öffnen.</string>
+  <string name="remote_always_title">Immer bereit (Beta)</string>
+  <string name="remote_always_off">Immer bereit · Aus</string>
+  <string name="remote_always_on">Immer bereit · An (ausschalten)</string>
+  <string name="remote_always_enable">Immer bereit aktivieren</string>
+  <string name="remote_always_warning">Die Einstellung bleibt bis zum Ausschalten aktiv, auch nach einem Neustart der App. Bereit erscheint nur in einem leeren unterstützten Suchfeld mit der Amazon-Tastatur. Eine passende Sprachaufnahme kann Audio an %1$s senden, auch wenn sie von einer anderen App gestartet wurde. Amazon kann Audio ebenfalls verarbeiten. Sprechen Sie keine vertraulichen Informationen, solange Bereit sichtbar ist. Die Einstellung lässt sich jederzeit in VoiceInputBridge ausschalten.</string>
 </resources>
