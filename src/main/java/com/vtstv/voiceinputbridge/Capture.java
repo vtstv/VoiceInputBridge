@@ -12,6 +12,10 @@ final class Capture {
   volatile boolean closed, finishAudio;
 
   byte[] read(java.util.function.LongConsumer ready, Runnable started) {
+    return read(ready, started, MicTiming.WAIT_MS);
+  }
+
+  byte[] read(java.util.function.LongConsumer ready, Runnable started, long waitMs) {
     byte[] audio = new byte[32000 * MicTiming.RECORD_SECONDS];
     int n = 0, peak = 0;
     try {
@@ -32,7 +36,7 @@ final class Capture {
         android.util.Log.i("VoiceInputBridge", "Waiting for remote");
         while (!closed && !finishAudio && n < audio.length) {
           long now = SystemClock.elapsedRealtime();
-          if (MicTiming.finished(now - start, now - last, n > 0))
+          if ((n == 0 && now - start >= waitMs) || MicTiming.finished(now - start, now - last, n > 0))
             break;
           int count =
               rec.read(audio, n, Math.min(3200, audio.length - n), AudioRecord.READ_NON_BLOCKING);

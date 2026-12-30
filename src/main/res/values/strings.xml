@@ -106,4 +106,9 @@
   <string name="install_help">Allow VoiceInputBridge to install apps under Developer Options → Install unknown apps. Return here to continue. You can turn this off after updating.</string>
   <string name="install_failed">Fire TV could not open the installer. Use Update only in the desktop installer.</string>
   <string name="verifying_update">Verifying the saved update…</string>
+  <string name="remote_title">Amazon keyboard · Beta</string>
+  <string name="remote_start">Start auto mode · 10 min</string>
+  <string name="remote_ready">Ready · Hold Alexa</string>
+  <string name="remote_processing">Transcribing</string>
+  <string name="remote_warning">Open an empty Filmix or SmartTube Beta search field. Wait for Ready and hold Alexa. For 10 minutes a matching voice recording can send audio to %1$s, even if another app started it. Amazon may also process audio. Reopen VoiceInputBridge to stop.</string>
 </resources>

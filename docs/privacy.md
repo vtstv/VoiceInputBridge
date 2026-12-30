@@ -10,6 +10,8 @@
 
 **Automatic dictation** starts when LeanKey calls the selected recognition service. The service checks the caller UID against the installed LeanKey package. A valid recording goes to one provider without a review step.
 
+**Amazon keyboard (beta)** is a separate, explicitly enabled ten-minute session. While it is active, Smart Return checks supported empty search fields and the presence of the Amazon keyboard. It listens for matching audio-recording metadata, not for a confirmed Alexa button event; another recording with the same characteristics can also trigger a capture. The selected provider receives audio only after an eligible trigger. Alexa may independently process speech. The app does not save recordings or transcripts and will not replace text that changed after capture. Reopen VoiceInputBridge or switch keyboards to end the session; it expires automatically. Do not speak private information while this beta mode is enabled. Outside a session, this additional window-monitoring mode is disabled.
+
 **Two-step** keeps one transcript in app memory for up to 45 seconds for the next LeanKey request. It is never copied to the clipboard. The next request may be from a different field or app. Changing insertion mode clears the pending text.
 
 **Test voice** sends audio after you select Start and finish speaking. **Use text** confirms the transcript after upload. Cancelling after upload cannot recall the request.

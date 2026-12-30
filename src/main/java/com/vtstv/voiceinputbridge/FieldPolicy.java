@@ -14,6 +14,16 @@ final class FieldPolicy {
         && !pkg.equals("org.liskovsoft.androidtv.rukeyboard");
   }
 
+  // Amazon mode is explicitly limited to the currently verified search apps.
+  static boolean remoteSupported(String pkg) {
+    return "com.filmix.tv".equals(pkg) || "org.smarttube.beta".equals(pkg);
+  }
+
+  static boolean remoteField(boolean focused, boolean empty, int candidateWindow, int expectedWindow) {
+    return focused && empty && candidateWindow >= 0
+        && (expectedWindow < 0 || candidateWindow == expectedWindow);
+  }
+
   static boolean safe(int type, boolean password, String id, CharSequence hint) {
     int variant = type & 0xff0;
     // Unknown type is common in WebView. Reject known non-text and private input types.

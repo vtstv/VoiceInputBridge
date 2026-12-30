@@ -4,6 +4,17 @@ import local_state
 
 LANGUAGES = {"English": "en", "Русский": "ru", "Deutsch": "de"}
 MESSAGES = {
+    'Turn off ADB Debugging when finished.': ('После завершения отключите отладку ADB.', 'Deaktivieren Sie danach ADB-Debugging.'),
+    'Use Amazon keyboard (beta)': ('Использовать клавиатуру Amazon (бета)', 'Amazon-Tastatur verwenden (Beta)'),
+    'Select the Amazon keyboard on Fire TV before using this setup option.': (
+        'Выберите клавиатуру Amazon на Fire TV перед настройкой этого режима.',
+        'Wählen Sie vor dieser Einrichtung die Amazon-Tastatur am Fire TV.'),
+    'Keep the Amazon keyboard and recognition service. Grant VoiceInputBridge microphone and Smart Return accessibility access. The beta session is started manually on the TV.': (
+        'Клавиатура и служба распознавания Amazon сохранятся. VoiceInputBridge будет предоставлен доступ к микрофону и специальным возможностям Smart Return. Бета-сеанс запускается вручную на приставке.',
+        'Amazon-Tastatur und Spracherkennung bleiben erhalten. VoiceInputBridge erhält Mikrofon- und Smart-Return-Bedienungshilfenzugriff. Die Beta-Sitzung wird manuell am Fire TV gestartet.'),
+    'Start the ten-minute Amazon keyboard mode on Fire TV. Turn off ADB Debugging when finished.': (
+        'Включите десятиминутный режим клавиатуры Amazon на Fire TV. После завершения отключите отладку ADB.',
+        'Starten Sie den zehnminütigen Amazon-Tastaturmodus am Fire TV. Deaktivieren Sie danach ADB-Debugging.'),
     'Check permissions': ('Проверить разрешения', 'Berechtigungen prüfen'),
     'Check both apps first. Repair requires confirmation. No APK or API key needed.': (
         'Проверка двух приложений. Восстановление только с подтверждением. APK и ключ API не нужны.',

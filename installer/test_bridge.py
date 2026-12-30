@@ -4,7 +4,7 @@ import secrets
 import unittest
 from unittest.mock import patch
 
-from bridge import ACCESS, APP, IME, KB, SERVICE, SMART, VOICE, Device, SetupError
+from bridge import ACCESS, AMAZON_KEYBOARDS, APP, IME, KB, SERVICE, SMART, VOICE, Device, SetupError
 
 
 class FakeDevice(Device):
@@ -59,6 +59,21 @@ class SetupTests(unittest.TestCase):
                 self.assertEqual(sum(package == APP for package, _ in tv.grants), 1)
                 tv.restore()
                 self.assertEqual(saved, tv.state)
+
+    def test_amazon_setup_preserves_keyboard_and_recognizer(self):
+        tv = FakeDevice()
+        tv.state["default_input_method"] = AMAZON_KEYBOARDS[0]
+        tv.state[VOICE] = "original/.Recognizer"
+        saved = tv.state.copy()
+        tv.configure_amazon()
+        self.assertEqual(tv.state["default_input_method"], saved["default_input_method"])
+        self.assertEqual(tv.state[VOICE], saved[VOICE])
+        self.assertEqual(tv.grants, [(APP, "android.permission.RECORD_AUDIO")])
+        self.assertEqual(tv.state[ACCESS], "other/.Service:" + SMART)
+        tv.restore()
+        self.assertEqual(tv.state, saved)
+        with self.assertRaises(SetupError):
+            FakeDevice().configure_amazon()
 
     def test_concurrent_change(self):
         tv = FakeDevice()

@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from bridge import ACCESS, APP, IME, KB, SERVICE, SMART, VOICE, SetupError
+from bridge import ACCESS, AMAZON_KEYBOARDS, APP, IME, KB, SERVICE, SMART, VOICE, SetupError
 from recovery import DEFAULT, ENABLED, Record, check_permissions, record_path, uninstall
 from test_bridge import FakeDevice
 
@@ -87,6 +87,17 @@ class RemovalTests(unittest.TestCase):
         self.assertEqual(len(tv.grants), 4)
         self.remove(True)
         self.assertEqual(tv.grants, [existing])
+
+    def test_amazon_check_without_leankey(self):
+        tv = self.tv
+        tv.packages[APP] = "first"
+        tv.state[DEFAULT] = AMAZON_KEYBOARDS[0]
+        initial = tv.state.copy()
+        self.assertIn("Missing", check_permissions(tv, "TV", lambda _: False))
+        self.assertFalse(tv.grants)
+        self.assertEqual(check_permissions(tv, "TV", lambda _: True).count("Granted"), 1)
+        self.assertEqual(tv.grants, [(APP, "android.permission.RECORD_AUDIO")])
+        self.assertEqual(tv.state, initial)
 
     def test_check_refuses_changed_installation(self):
         tv = self.tv

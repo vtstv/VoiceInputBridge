@@ -12,6 +12,17 @@ public final class FieldPolicyTest {
     if (!"abc".equals(FieldPolicy.replace("axc", "b", 1, 2, false))
         || FieldPolicy.replace("x", "y", -1, -1, false) != null
         || !"y".equals(FieldPolicy.replace("x", "y", -1, -1, true))) throw new AssertionError();
+    if (!FieldPolicy.remoteSupported("com.filmix.tv")
+        || !FieldPolicy.remoteSupported("org.smarttube.beta")
+        || FieldPolicy.remoteSupported("com.amazon.tv.ime")
+        || FieldPolicy.remoteSupported("com.vtstv.voiceinputbridge")
+        || FieldPolicy.remoteSupported(null)) throw new AssertionError();
+    if (!FieldPolicy.remoteField(true, true, 7, -1)
+        || !FieldPolicy.remoteField(true, true, 7, 7)
+        || FieldPolicy.remoteField(true, true, 7, 8)
+        || FieldPolicy.remoteField(false, true, 7, 7)
+        || FieldPolicy.remoteField(true, false, 7, 7)
+        || FieldPolicy.remoteField(true, true, -1, -1)) throw new AssertionError();
     System.out.println("Field checks and selection handling passed.");
   }
 }

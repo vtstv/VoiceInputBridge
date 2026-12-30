@@ -106,4 +106,9 @@
   <string name="install_help">Разрешите VoiceInputBridge установку приложений в меню разработчика → Установка неизвестных приложений. Вернитесь сюда для продолжения. После обновления разрешение можно отключить.</string>
   <string name="install_failed">Не удалось открыть установщик Fire TV. Выберите «Только обновить» в установщике на компьютере.</string>
   <string name="verifying_update">Проверяем сохранённое обновление…</string>
+  <string name="remote_title">Клавиатура Amazon · Бета</string>
+  <string name="remote_start">Включить на 10 минут</string>
+  <string name="remote_ready">Готово · Удерживайте Alexa</string>
+  <string name="remote_processing">Распознавание</string>
+  <string name="remote_warning">Откройте пустое поле поиска Filmix или SmartTube Beta. Дождитесь сигнала готовности и удерживайте Alexa. В течение 10 минут подходящая запись голоса может отправить звук в %1$s, даже если её начало другое приложение. Звук может обработать и Amazon. Для остановки снова откройте VoiceInputBridge.</string>
 </resources>

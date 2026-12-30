@@ -15,7 +15,8 @@ public class Home extends Page {
   private final Updates updates = new Updates(this);
   private Setting providerRow, keyRow, modelRow, languageRow, modeRow;
   private TextView notice;
-  private Button test, permissions;
+  private Button test, permissions, remote;
+  private TextView keyboardTitle;
   private Thread loading;
   private String attempted;
   private EditText search;
@@ -134,9 +135,14 @@ public class Home extends Page {
     });
     ((LinearLayout.LayoutParams) test.getLayoutParams()).rightMargin = 0;
     preview.addView(new Space(this), new LinearLayout.LayoutParams(-1, 0, 1));
-    caption(preview, "LeanKey", 15, MINT);
+    keyboardTitle = caption(preview, "LeanKey", 15, MINT);
     search = field(getString(R.string.keyboard), false);
     preview.addView(search, -1, dp(48));
+    LinearLayout remoteRow = new LinearLayout(this);
+    preview.addView(remoteRow);
+    remote = button(remoteRow, getString(R.string.remote_start), v -> startRemote());
+    remote.setSingleLine();
+    remote.setAutoSizeTextTypeUniformWithConfiguration(11, 16, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
     caption(preview, getString(R.string.privacy), 13, GREY)
         .setPadding(0, dp(10), 0, 0);
     LinearLayout bottom = row();
@@ -193,7 +199,33 @@ public class Home extends Page {
         : prefs.getBoolean(Dictation.TWO_STEP, false) ? 1 : 0;
   }
 
+  private void startRemote() {
+    if (!hasKey()) { editKey(); return; }
+    if (!granted(getPackageName(), AUDIO)) { showPermissions(); return; }
+    if (!SmartReturn.connected()) { toast(getString(R.string.enable)); return; }
+    new AlertDialog.Builder(this).setTitle(R.string.remote_title)
+        .setMessage(getString(R.string.remote_warning, provider()))
+        .setNegativeButton(android.R.string.cancel, null)
+        .setPositiveButton(R.string.remote_start, (d, i) -> {
+          if (SmartReturn.startRemote()) finish();
+          else toast(getString(R.string.enable));
+        }).show();
+  }
+
+  private void keyboardMode() {
+    boolean amazon = AmazonInput.selected(this);
+    keyboardTitle.setText(amazon ? getString(R.string.remote_title) : "LeanKey");
+    search.setVisibility(amazon ? View.GONE : View.VISIBLE);
+    ((View)remote.getParent()).setVisibility(amazon ? View.VISIBLE : View.GONE);
+    modeRow.label.setText(amazon ? getString(R.string.remote_title) : getString(R.string.insertion));
+    modeRow.value.setText(amazon ? getString(R.string.smart) : modes()[mode()]);
+    modeRow.setFocusable(!amazon);
+    modeRow.setClickable(!amazon);
+    modeRow.arrow.setVisibility(amazon ? View.INVISIBLE : View.VISIBLE);
+  }
+
   private void pickMode() {
+    if (AmazonInput.selected(this)) { startRemote(); return; }
     select(getString(R.string.insertion), modes(), mode(), i -> {
       Dictation.clearPending();
       prefs.edit().putBoolean(Dictation.TWO_STEP, i == 1)
@@ -445,6 +477,7 @@ public class Home extends Page {
     final StringBuilder report = new StringBuilder(permissionLine("VoiceInputBridge", R.string.microphone, own));
 
     PermissionReport() {
+      if (AmazonInput.selected(Home.this)) return;
       try {
         String[] requested = getPackageManager().getPackageInfo(KEYBOARD,
             android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions;
@@ -501,7 +534,7 @@ public class Home extends Page {
         return;
       }
     }
-    boolean needsAccess = mode() == 2 && !SmartReturn.connected();
+    boolean needsAccess = (AmazonInput.selected(this) || mode() == 2) && !SmartReturn.connected();
     notice.setTextColor(!hasKey() || needsAccess ? 0xffffce89 : MINT);
     notice.setText(!hasKey() ? getString(R.string.required) : loading != null ? getString(R.string.loading)
         : needsAccess ? getString(R.string.access) : getString(R.string.status, provider()));
@@ -510,6 +543,8 @@ public class Home extends Page {
   @Override
   protected void onResume() {
     super.onResume();
+    SmartReturn.stopRemote();
+    keyboardMode();
     SmartReturn.observeConnection(this::updateNotice);
     updates.resumeIfPending();
     updateNotice();
@@ -520,7 +555,7 @@ public class Home extends Page {
     keyRow.value.setText(hasKey() ? getString(R.string.manage) : getString(R.string.add));
     modelRow.value.setText(Models.selected(prefs, google));
     languageRow.value.setText(Ui.language(this, language()));
-    modeRow.value.setText(modes()[mode()]);
+    keyboardMode();
     test.setText(hasKey() ? getString(R.string.test) : getString(R.string.add_api));
     loadModels(false);
     updateNotice();

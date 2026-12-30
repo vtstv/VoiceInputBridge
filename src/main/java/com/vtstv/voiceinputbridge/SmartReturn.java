@@ -15,6 +15,55 @@ public final class SmartReturn extends AccessibilityService {
       AMAZON = "com.amazon.tv.launcher",
       SEARCH = AMAZON + ".deeplink.activity.DirectiveSearchResultsActivityDI";
   private static SmartReturn service;
+  private final AmazonInput remote = new AmazonInput(this);
+  private boolean remoteRequest;
+
+  static boolean startRemote() {
+    if (service == null || service.active) return false;
+    service.reset();
+    return service.remote.start();
+  }
+
+  static void stopRemote() {
+    if (service != null) service.remote.stop();
+  }
+
+  int remoteField(AccessibilityNodeInfo root, String app, int expectedWindow, boolean capture) {
+    if (active || retry || !FieldPolicy.remoteSupported(app) || root == null) return -1;
+    if (!app.contentEquals(root.getPackageName())) return -1;
+    origin = app;
+    AccessibilityNodeInfo f = field(root);
+    if (f == null) return -1;
+    try {
+      // The focused node belongs to the field's own window. An active root can be a
+      // virtual accessibility host, so compare the focused node, not its parent root.
+      int id = f.getWindowId();
+      if (!FieldPolicy.remoteField(f.isFocused(), value(f).isEmpty(), id, expectedWindow)) return -1;
+      if (capture) {
+        anchor = AccessibilityNodeInfo.obtain(f);
+        original = "";
+        active = remoteRequest = true;
+        timer.postDelayed(expireCapture, MicTiming.SESSION_MS);
+      }
+      return id;
+    } finally {
+      if (f != root) f.recycle();
+    }
+  }
+
+  boolean remoteField(String app, int window) {
+    AccessibilityNodeInfo root = getRootInActiveWindow();
+    if (root == null) return false;
+    try { return remoteField(root, app, window, true) >= 0; }
+    finally { root.recycle(); }
+  }
+
+  void endRemoteRequest(String text) {
+    if (!remoteRequest) return;
+    if (text == null || text.trim().isEmpty()) reset();
+    else complete(text);
+  }
+
   private static Runnable connectionListener;
 
   static void observeConnection(Runnable listener) {
@@ -60,7 +109,7 @@ public final class SmartReturn extends AccessibilityService {
   }
 
   private boolean matches(AccessibilityNodeInfo f) {
-    return FILM.equals(origin)
+    return (!remoteRequest && FILM.equals(origin))
         || (anchor.equals(f)
             && anchor.getWindowId() == f.getWindowId()
             && java.util.Objects.equals(anchor.getViewIdResourceName(), f.getViewIdResourceName())
@@ -78,6 +127,7 @@ public final class SmartReturn extends AccessibilityService {
   }
 
   public boolean onUnbind(Intent i) {
+    remote.stop();
     reset();
     if (service == this) {
       service = null;
@@ -87,6 +137,7 @@ public final class SmartReturn extends AccessibilityService {
   }
 
   public void onInterrupt() {
+    remote.stop();
     reset();
   }
 
@@ -96,7 +147,7 @@ public final class SmartReturn extends AccessibilityService {
 
   private void reset() {
     timer.removeCallbacksAndMessages(null);
-    active = search = back = false;
+    remoteRequest = active = search = back = false;
     transcript = original = origin = null;
     retry = false;
     if (anchor != null) {
@@ -211,7 +262,7 @@ public final class SmartReturn extends AccessibilityService {
     s.timer.removeCallbacks(s.expireCapture);
     s.transcript = text;
     s.started = SystemClock.elapsedRealtime();
-    s.deadline = s.started + 40000;
+    s.deadline = s.started + (s.remoteRequest ? 10000 : 40000);
     s.timer.postDelayed(s::attempt, 300);
   }
 
@@ -223,6 +274,7 @@ public final class SmartReturn extends AccessibilityService {
   }
 
   private void offerRetry() {
+    if (remoteRequest) { fail(); return; }
     active = false;
     retry = true;
     timer.removeCallbacksAndMessages(null);
@@ -253,11 +305,11 @@ public final class SmartReturn extends AccessibilityService {
             fail();
             return;
           }
-        } else if (origin.equals(pkg) && (back || now - started >= 3000)) {
+        } else if (origin.equals(pkg) && (back || now - started >= (remoteRequest ? 2000 : 3000))) {
           AccessibilityNodeInfo f = field(root);
           if (f != null)
             try {
-              if (!matches(f) || !original.equals(value(f))) {
+              if ((remoteRequest && !f.isFocused()) || !matches(f) || !original.equals(value(f))) {
                 log("field changed");
                 fail();
                 return;

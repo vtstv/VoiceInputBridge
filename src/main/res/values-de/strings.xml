@@ -106,4 +106,9 @@
   <string name="install_help">Erlauben Sie VoiceInputBridge unter Entwickleroptionen → Unbekannte Apps installieren. Kehren Sie anschließend zurück. Nach dem Update können Sie die Berechtigung wieder deaktivieren.</string>
   <string name="install_failed">Fire TV konnte die Installation nicht starten. Wählen Sie „Nur aktualisieren“ im Installationsprogramm auf dem Computer.</string>
   <string name="verifying_update">Gespeichertes Update wird geprüft…</string>
+  <string name="remote_title">Amazon-Tastatur · Beta</string>
+  <string name="remote_start">Automatik starten · 10 Min.</string>
+  <string name="remote_ready">Bereit · Alexa gedrückt halten</string>
+  <string name="remote_processing">Transkription läuft</string>
+  <string name="remote_warning">Ein leeres Suchfeld in Filmix oder SmartTube Beta öffnen. Auf Bereit warten und Alexa gedrückt halten. Für 10 Minuten kann eine passende Sprachaufnahme Audio an %1$s senden, auch wenn eine andere App sie startet. Amazon kann Audio ebenfalls verarbeiten. Zum Beenden VoiceInputBridge erneut öffnen.</string>
 </resources>

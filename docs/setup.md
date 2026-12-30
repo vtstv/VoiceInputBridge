@@ -21,6 +21,12 @@ adb devices
 
 The commands in this guide assume one connected device. With several, use `adb -s TV_IP:5555` before each device command. [Install VoiceInputBridge](../README.md#install) before selecting its service.
 
+## Amazon keyboard (beta)
+
+This is the alternative to the LeanKey microphone workflow. Select the stock Amazon keyboard, enable VoiceInputBridge Smart Return and grant microphone access. Open VoiceInputBridge and confirm a ten-minute session. Focus an empty search field in Filmix or SmartTube Beta and wait for the **Ready** indicator before holding Alexa. Reopen VoiceInputBridge or change keyboards to end the session. Alexa can still insert a result first; the beta mode will not overwrite a changed field. If there is no Ready indicator or the field is incompatible, return to LeanKey.
+
+[Privacy and data flow](privacy.md) describes the recording trigger and limitations.
+
 ## LeanKey permissions
 
 These steps apply to LeanKey 6.1.23, package `org.liskovsoft.androidtv.rukeyboard`. Check the active keyboard and its current grants. Save the output for rollback.

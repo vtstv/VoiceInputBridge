@@ -18,13 +18,17 @@ Use a trusted, writable directory. Both Linux and Windows store wizard data in `
 
 Delete `settings.json` and `language` to reset preferences while retaining recovery. API keys are never stored in this folder. ADB manages its own computer authorization separately.
 
+## Keyboard mode
+
+For the established LeanKey workflow, leave **Use Amazon keyboard (beta)** unchecked. For Amazon, select the stock keyboard on the TV first, then check this option. Setup leaves the current keyboard and recognizer untouched and grants only VoiceInputBridge microphone and Smart Return access. LeanKey is not installed or required. Start the explicit ten-minute session on the TV; the desktop installer does not start voice capture.
+
 ## Check permissions
 
 1. Enable ADB debugging and switch to the primary Fire TV profile. Select **Check permissions** under **Task**.
 2. Select the TV with **Find Fire TV** or enter its address. Locate ADB and click **Check permissions**.
 3. Review the device and each permission. Choose **No** to keep the report without changing the TV. If all permissions are granted, there is no prompt.
-4. Choose **Yes** only if you trust both apps. The installer grants missing microphone access to VoiceInputBridge and LeanKey. It also restores shared storage read and write access if requested by this LeanKey build.
-5. Check the final report. If interrupted, run the check again. Test the LeanKey microphone and turn off ADB debugging when finished.
+4. Choose **Yes** only if you trust the apps being checked. If the stock Amazon keyboard is selected, the installer checks VoiceInputBridge microphone access only. Otherwise it checks both apps and grants missing LeanKey storage access if requested.
+5. Check the final report. If interrupted, run the check again. Test the selected keyboard workflow and turn off ADB debugging when finished.
 
 This task leaves APKs, keys, keyboard selection and services unchanged. It records added LeanKey grants for uninstall. Keep the local recovery folder. The report checks Android runtime permissions only. It cannot certify audio routing, cloud access or recognition.
 

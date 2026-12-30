@@ -121,6 +121,7 @@ public class Dictation extends RecognitionService {
         c.error(SpeechRecognizer.ERROR_CLIENT);
         return;
       }
+      SmartReturn.stopRemote();
       cancel();
       boolean staged = prefs.getBoolean(TWO_STEP, false);
       boolean universal = prefs.getBoolean(SmartReturn.PREF, false);

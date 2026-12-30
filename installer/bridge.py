@@ -13,6 +13,7 @@ from translations import tr
 APP = "com.vtstv.voiceinputbridge"
 KB = "org.liskovsoft.androidtv.rukeyboard"
 IME = KB + "/com.liskovsoft.leankeyboard.ime.LeanbackImeService"
+AMAZON_KEYBOARDS = ("com.amazon.tv.ime/.FireTVIME", "com.amazon.tv.ime/com.amazon.tv.ime.FireTVIME")
 SMART = APP + "/.SmartReturn"
 SERVICE = APP + "/.Dictation"
 ACCESS = "enabled_accessibility_services"
@@ -173,9 +174,9 @@ class Device:
                 raise SetupError(tr("Settings changed on the TV. Restore them manually."))
             self.undo.pop()
 
-    def permission_status(self):
+    def permission_status(self, include_lean=True):
         status = {}
-        for package in (APP, KB):
+        for package in ((APP, KB) if include_lean else (APP,)):
             info = self.shell("dumpsys", "package", package)
             # Other profiles may have different runtime grants.
             blocks = re.split(r"(?m)^\s*User (\d+):[^\n]*", info)
@@ -198,7 +199,7 @@ class Device:
             if granted:
                 continue
             self.shell("pm", "grant", package, perm)
-            if not self.permission_status().get((package, perm)):
+            if not self.permission_status(include_lean=any(p == KB for p, _ in status)).get((package, perm)):
                 raise SetupError(tr("Could not grant ") + perm.split(".")[-1])
             if self.record and package == KB:
                 self.record.grant(perm)
@@ -222,15 +223,26 @@ class Device:
                 raise SetupError(tr("LeanKey could not be selected."))
         self.change(VOICE, SERVICE)
         if smart:
-            initial = self.setting(ACCESS)
-            if self.record and self.setting("accessibility_enabled") != "1":
-                self.record.change("accessibility_enabled", self.setting("accessibility_enabled"))
-            entries = [] if initial in ("", "null") else initial.split(":")
-            if self.setting(ACCESS) != initial:
-                raise SetupError(tr("Accessibility settings changed. Retry setup."))
-            if SMART not in entries and APP + "/" + APP + ".SmartReturn" not in entries:
-                self.change(ACCESS, ":".join(entries + [SMART]))
-            self.change("accessibility_enabled", "1")
+            self.enable_smart_return()
+
+    def configure_amazon(self):
+        # Keep the chosen system keyboard and existing recognition service intact.
+        # Amazon mode uses only explicit, time-limited sessions, not the recognizer.
+        if self.setting("default_input_method") not in AMAZON_KEYBOARDS:
+            raise SetupError(tr("Select the Amazon keyboard on Fire TV before using this setup option."))
+        self.grant_missing(self.permission_status(include_lean=False))
+        self.enable_smart_return()
+
+    def enable_smart_return(self):
+        initial = self.setting(ACCESS)
+        if self.record and self.setting("accessibility_enabled") != "1":
+            self.record.change("accessibility_enabled", self.setting("accessibility_enabled"))
+        entries = [] if initial in ("", "null") else initial.split(":")
+        if self.setting(ACCESS) != initial:
+            raise SetupError(tr("Accessibility settings changed. Retry setup."))
+        if SMART not in entries and APP + "/" + APP + ".SmartReturn" not in entries:
+            self.change(ACCESS, ":".join(entries + [SMART]))
+        self.change("accessibility_enabled", "1")
 
     def pair(self, provider, key, verify, status):
         port = self.run("forward", "tcp:0", "localabstract:" + APP + ".setup")

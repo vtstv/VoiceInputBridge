@@ -5,7 +5,8 @@ param(
     [string]$KeyStore,
     [string]$KeyAlias,
     [string]$ReleaseKeyDirectory,
-    [switch]$Release
+    [switch]$Release,
+    [switch]$SkipPrune
 )
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
@@ -159,7 +160,7 @@ function Invoke-AndroidBuild {
         throw 'Release checksum mismatch.'
     }
     Write-Host "Verified $apk ($hash)"
-    if ($Release) { Remove-OldReleases $version }
+    if ($Release -and !$SkipPrune) { Remove-OldReleases $version }
 }
 
 $work = "build/$([guid]::NewGuid().ToString('N'))"

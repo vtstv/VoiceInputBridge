@@ -1,6 +1,6 @@
 # VoiceInputBridge for Fire TV
 
-Dictate into LeanKey with the Alexa Voice Remote. VoiceInputBridge sends a short recording to GroqCloud or Gemini and returns the transcript to the active text field. If Amazon search takes focus, **Universal Smart Return** can bring you back to the original app.
+Dictate with the Alexa Voice Remote. VoiceInputBridge sends a short recording to GroqCloud or Gemini and returns the transcript to an eligible text field. It supports the established LeanKey workflow and an experimental mode for the built-in Amazon keyboard in Filmix and SmartTube Beta.
 
 [Download the latest release](https://github.com/vtstv/VoiceInputBridge/releases/latest) · [Quick start](#quick-start) · [Manual setup](#manual-setup) · [Recover voice input](#recover-voice-input) · [Update](#update) · [Uninstall](#uninstall) · [Troubleshooting](docs/setup.md#troubleshooting)
 
@@ -10,7 +10,7 @@ Already installed? Select [Check for updates](#update) at the bottom left. The a
 
 ## Quick start
 
-You need a Fire TV running Android 11 (API 30) or later, an Alexa Voice Remote, [LeanKey](https://github.com/yuliskov/LeanKeyboard/releases) and a [GroqCloud](https://console.groq.com/keys) or [Gemini](https://aistudio.google.com/apikey) API key. No root required. Provider quotas and charges may apply.
+You need a Fire TV running Android 11 (API 30) or later, an Alexa Voice Remote and a [GroqCloud](https://console.groq.com/keys) or [Gemini](https://aistudio.google.com/apikey) API key. No root required. Provider quotas and charges may apply. The quick start below configures [LeanKey](https://github.com/yuliskov/LeanKeyboard/releases); see [Amazon keyboard (beta)](#amazon-keyboard-beta) for the alternative.
 
 1. **Prepare the TV.** Connect both devices to the same trusted network. Enable **Settings → My Fire TV → Developer Options → ADB Debugging**. [Missing Developer Options?](docs/setup.md#connect)
 2. **Open the installer** from a writable folder. On Linux, allow execution of [VoiceInputBridge-Setup-Linux](https://github.com/vtstv/VoiceInputBridge/releases/latest/download/VoiceInputBridge-Setup-Linux) in file properties. On Windows, run [VoiceInputBridge-Setup-Windows.exe](https://github.com/vtstv/VoiceInputBridge/releases/latest/download/VoiceInputBridge-Setup-Windows.exe). Both include the signed app. If ADB is missing, click **Get Platform Tools**, extract the archive and browse to `adb` or `adb.exe`.
@@ -26,9 +26,17 @@ Both interfaces start in English. Choose English, Russian or German using **Lang
 
 ## Compatibility
 
-**LeanKey is required for keyboard dictation.** In Filmix and SmartTube Beta on the tested Fire TV Stick, the built-in Amazon keyboard sent voice input to Alexa even with VoiceInputBridge selected as the Android recognizer. If you see the Amazon keyboard, switch to LeanKey before dictating.
+**LeanKey** uses the Android recognition service and provides the established workflow. **Amazon keyboard (beta)** uses an explicitly enabled, time-limited Smart Return session and only works in eligible, empty search fields in supported apps. Alexa may still recognize the same recording and may win the insertion race; the beta mode never overwrites a field that changed.
 
-Tested with a Fire TV Stick 4K (2nd generation), Fire OS 8, LeanKey and GroqCloud Whisper Large V3 Turbo. In Filmix search and SmartTube Beta main search, Smart Return closed Amazon search and inserted the spoken query. SmartTube’s channel filter did not start recognition. Gemini support has not been tested with a live key.
+### Amazon keyboard (beta)
+
+Available in 1.14.1 and later; older releases use the LeanKey workflow.
+
+Select the stock Amazon keyboard on the TV. In the desktop installer, select **Use Amazon keyboard (beta)** under Install and configure. This keeps the current keyboard and recognition service and grants VoiceInputBridge microphone and Smart Return access without installing LeanKey. Alternatively, install or update the APK and grant these permissions manually. Open the app and choose **Start auto mode · 10 min**; read and confirm the notice. Then open an empty search field in Filmix or SmartTube Beta. When the VIB **Ready** indicator appears, hold Alexa, speak and release. To stop the session, reopen VoiceInputBridge or change keyboards. It stops automatically after ten minutes.
+
+The native Alexa button is not intercepted. Fire OS exposes recording metadata, not proof of which button was pressed. An eligible recording from another source can also trigger recognition within an active session. Use only deliberate, non-sensitive test phrases. This mode is experimental and not a promise of universal support for every app or Fire OS version. [Privacy and data flow](docs/privacy.md).
+
+Tested with a Fire TV Stick 4K (2nd generation), Fire OS 8 and GroqCloud. VoiceInputBridge 1.14.1 inserted Russian queries in Filmix with LeanKey, and in Filmix and SmartTube Beta main search with the Amazon keyboard. SmartTube’s channel filter did not start recognition in earlier LeanKey testing. Gemini and other Amazon keyboard apps have not been verified on a real device.
 
 | Insertion mode | When to use it |
 | --- | --- |
@@ -40,7 +48,7 @@ Tested with a Fire TV Stick 4K (2nd generation), Fire OS 8, LeanKey and GroqClou
 
 ## Permissions and privacy
 
-Setup selects LeanKey as the keyboard and VoiceInputBridge as the Android recognizer. Other speech clients may stop working. Both apps need microphone access. The installer also grants the [storage permissions requested by LeanKey](docs/setup.md#leankey-permissions). Optional Smart Return uses accessibility access to inspect fields and navigate windows.
+For LeanKey setup, the installer selects LeanKey as the keyboard and VoiceInputBridge as the Android recognizer. Other speech clients may stop working. Both apps need microphone access and LeanKey requests [storage permissions](docs/setup.md#leankey-permissions). Amazon keyboard setup leaves the current keyboard and recognition service unchanged, grants VoiceInputBridge microphone access and requires Smart Return. Smart Return uses accessibility access to inspect fields and navigate windows.
 
 The selected provider receives audio. Alexa may process the same button press independently. Avoid sensitive speech. The TV encrypts saved API keys. The installer keeps the last address, preferences and recovery records in `VoiceInputBridge.local/` beside the executable. Keep this folder private and retain it for updates and removal. [Privacy and data flow](docs/privacy.md)
 
@@ -61,7 +69,7 @@ The desktop check needs no APK or API key. It leaves the keyboard, recognizer an
 
 ## Dictation models
 
-**Model** applies to both LeanKey and Test voice. GroqCloud lists active multilingual Whisper Large models. Gemini lists likely compatible Flash, Flash Lite and Pro models based on names and support for `generateContent`.
+**Model** applies to LeanKey, Amazon keyboard mode and Test voice. GroqCloud lists active multilingual Whisper Large models. Gemini lists likely compatible Flash, Flash Lite and Pro models based on names and support for `generateContent`.
 
 The app remembers each provider’s selection. Opening settings or selecting a provider loads the catalog if it is missing or at least 24 hours old. **Model → Refresh models** checks immediately. A failed refresh keeps the last list or built-in default. Replacing a key resets that provider’s list and choice.
 
