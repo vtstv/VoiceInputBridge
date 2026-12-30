@@ -11,6 +11,7 @@ import android.widget.*;
 import java.util.*;
 
 public class Listen extends Page {
+  static volatile boolean foreground;
   TextView title, detail;
   Button main;
   final Cloud cloud = new Cloud();
@@ -61,11 +62,17 @@ public class Listen extends Page {
 
   protected void onResume() {
     super.onResume();
+    foreground = true;
     if (autoStartPending && !closed) {
       autoStartPending = false;
       android.util.Log.i("VoiceInputBridge", "LeanKey auto-start");
       go();
     }
+  }
+
+  protected void onPause() {
+    foreground = false;
+    super.onPause();
   }
 
   private boolean quickCaller() {
@@ -75,7 +82,7 @@ public class Listen extends Page {
   }
 
   boolean quickEnabled() {
-    return quickCaller() && prefs.getBoolean(QuickSearchPolicy.PREF, false);
+    return quickCaller() && prefs.getBoolean(QuickSearchPolicy.PREF, true);
   }
 
   @Override public void onWindowFocusChanged(boolean focused) {
@@ -89,18 +96,6 @@ public class Listen extends Page {
     if (!quickCaller() || key.isEmpty()
         || checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
         || !SmartReturn.connected()) return;
-    if (!prefs.contains(QuickSearchPolicy.PREF)) {
-      new android.app.AlertDialog.Builder(this).setTitle(R.string.quick_title)
-          .setMessage(getString(R.string.quick_warning, provider()))
-          .setNegativeButton(R.string.quick_manual, (d, i) ->
-              prefs.edit().putBoolean(QuickSearchPolicy.PREF, false).apply())
-          .setPositiveButton(R.string.quick_enable, (d, i) -> {
-            prefs.edit().putBoolean(QuickSearchPolicy.PREF, true).apply();
-            quickPending = true;
-            root.post(this::maybeQuick);
-          }).show();
-      return;
-    }
     if (!quickEnabled()) return;
     if (!SmartReturn.beginQuick(this)) return;
     quickActive = true;
@@ -153,6 +148,7 @@ public class Listen extends Page {
       return;
     }
     busy = true;
+    SmartReturn.pauseForListen();
     capture.finishAudio = false;
     title.setText(getString(R.string.mic_starting));
     detail.setText(getString(R.string.waiting, provider()));
@@ -203,6 +199,7 @@ public class Listen extends Page {
     } catch (IllegalStateException e) {
       post(indicator::hide);
       fail(getString(e instanceof Capture.TimedOut ? R.string.mic_timeout
+          : e instanceof Capture.Cancelled ? R.string.silent
           : e instanceof Capture.Unclear ? R.string.unclear : R.string.mic));
       return;
     }
@@ -224,6 +221,7 @@ public class Listen extends Page {
         return;
       }
     }
+    if (quick || automatic) SmartReturn.dismissAlexa();
     android.util.Log.i("VoiceInputBridge", "Audio captured. Sending to " + provider());
     post(
         () -> {
@@ -242,13 +240,18 @@ public class Listen extends Page {
             busy = false;
             if (automatic) {
               main.setEnabled(false);
-              returnText(phrase);
+              SmartReturn.insertIntoFilmixOrReturn(this, phrase);
               return;
             }
             if (quick) {
+              String cleaned = FieldPolicy.cleanSearch(phrase);
+              if (cleaned.isEmpty()) {
+                fail(getString(R.string.silent));
+                return;
+              }
               busy = true;
               main.setEnabled(false);
-              SmartReturn.completeQuick(this, phrase);
+              SmartReturn.completeQuick(this, cleaned);
               return;
             }
             result = phrase;
@@ -268,12 +271,14 @@ public class Listen extends Page {
   }
 
   void close() {
+    foreground = false;
     if (!closed) {
       indicator.hide();
       closed = true;
       SmartReturn.endQuick(this);
       capture.closed = true;
       cloud.cancel();
+      SmartReturn.syncRemote();
     }
   }
 

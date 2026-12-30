@@ -23,6 +23,11 @@ public final class FieldPolicyTest {
         || FieldPolicy.remoteField(false, true, 7, 7)
         || FieldPolicy.remoteField(true, false, 7, 7)
         || FieldPolicy.remoteField(true, true, -1, -1)) throw new AssertionError();
+    if (!"Интерстеллар".equals(FieldPolicy.cleanSearch("  «Интерстеллар.»  "))
+        || !"Дюна".equals(FieldPolicy.cleanSearch("\"Дюна...\""))
+        || !"Who?".equals(FieldPolicy.cleanSearch("Who?"))
+        || !"".equals(FieldPolicy.cleanSearch(null))
+        || !"".equals(FieldPolicy.cleanSearch("..."))) throw new AssertionError();
     System.out.println("Field checks and selection handling passed.");
   }
 }

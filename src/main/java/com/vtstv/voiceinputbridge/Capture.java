@@ -9,6 +9,8 @@ final class Capture {
 
   static final class TimedOut extends IllegalStateException {}
 
+  static final class Cancelled extends IllegalStateException {}
+
   volatile boolean closed, finishAudio;
 
   byte[] read(java.util.function.LongConsumer ready, Runnable started) {
@@ -58,7 +60,7 @@ final class Capture {
       throw new IllegalStateException();
     }
     if (closed) return null;
-    if (n == 0 && !finishAudio) throw new TimedOut();
+    if (n == 0) throw finishAudio ? new Cancelled() : new TimedOut();
     if (n < 10000 || peak < 45) {
       throw new Unclear();
     }

@@ -39,7 +39,7 @@ def queries():
         labels = (name, "_tcp", "local")
         q = b"".join(bytes([len(c)]) + c.encode() for c in labels)
         yield (("224.0.0.251", 5353), struct.pack("!6H", 0, 0, 1, 0, 0, 0)
-               + q + struct.pack("!BHH", 0, 12, 1))
+               + q + struct.pack("!BHH", 0, 12, 0x8001))
 
 
 def classify(packet, port):

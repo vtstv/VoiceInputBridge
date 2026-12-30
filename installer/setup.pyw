@@ -76,7 +76,7 @@ class Setup:
         self.adb.set(locate_adb())
         self.bundled = locate_app() if FROZEN else ""
         self.app.set("Included release APK" if self.bundled else locate_app())
-        self.smart = tk.BooleanVar()
+        self.smart = tk.BooleanVar(value=True)
         self.amazon = tk.BooleanVar(value=False)
         self.lean_smart_choice = None
         self.provider = tk.StringVar(value="GroqCloud")

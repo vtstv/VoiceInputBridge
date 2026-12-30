@@ -144,6 +144,8 @@ class Device:
         return value
 
     def write(self, name, value):
+        if not re.fullmatch(r"[a-zA-Z0-9._/:$-]*", value):
+            raise SetupError(tr("Unexpected Android setting. No replacement was made."))
         if value == "null":
             self.shell("settings", "delete", "secure", name)
         else:
@@ -191,7 +193,8 @@ class Device:
                     continue
                 if not primary or perm not in info:
                     raise SetupError(tr("Cannot verify permissions. Check both apps on the TV."))
-                status[package, perm] = perm + ": granted=true" in primary
+                status[package, perm] = bool(re.search(
+                    rf"(?m)^\s*{re.escape(perm)}: granted=true(?:\s|$|,)", primary))
         return status
 
     def grant_missing(self, status):
@@ -271,4 +274,7 @@ class Device:
                         raise SetupError(tr("Key not confirmed. Check the TV.")) from None
             raise SetupError(tr("Pairing unavailable. Update VoiceInputBridge and try again."))
         finally:
-            self.run("forward", "--remove", "tcp:" + port)
+            try:
+                self.run("forward", "--remove", "tcp:" + port)
+            except SetupError:
+                pass

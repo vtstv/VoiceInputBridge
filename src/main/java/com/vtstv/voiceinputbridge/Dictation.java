@@ -25,7 +25,10 @@ public class Dictation extends RecognitionService {
     SmartReturn.abort();
     timer.removeCallbacks(expire);
     pending.clear();
-    if (owner != null) owner.endWindow();
+    if (owner != null) {
+      owner.cancel();
+      owner.endWindow();
+    }
   }
 
   private final Runnable timeout = this::endWindow;
@@ -88,12 +91,23 @@ public class Dictation extends RecognitionService {
     }
   }
 
+  private boolean sameCaller(Callback c) {
+    try {
+      return current != null && (c == null || c.getCallingUid() == current.client.getCallingUid());
+    } catch (Exception e) {
+      return false;
+    }
+  }
+
   protected void onCancel(Callback c) {
-    cancel();
+    if (sameCaller(c)) {
+      cancel();
+      SmartReturn.syncRemote();
+    }
   }
 
   protected void onStopListening(Callback c) {
-    if (current != null) {
+    if (sameCaller(c)) {
       current.indicator.hide();
       current.mic.finishAudio = true;
     }
@@ -124,7 +138,7 @@ public class Dictation extends RecognitionService {
       SmartReturn.stopRemote();
       cancel();
       boolean staged = prefs.getBoolean(TWO_STEP, false);
-      boolean universal = prefs.getBoolean(SmartReturn.PREF, false);
+      boolean universal = prefs.getBoolean(SmartReturn.PREF, true);
       String retry = universal ? SmartReturn.takeRetry() : null;
       if (retry != null) {
         c.readyForSpeech(new Bundle());
@@ -196,7 +210,13 @@ public class Dictation extends RecognitionService {
                 }
               });
       if (wav == null || s.mic.closed) return;
+      if (s.revision != generation) {
+        Arrays.fill(wav, (byte) 0);
+        error(s, SpeechRecognizer.ERROR_CLIENT);
+        return;
+      }
       s.client.endOfSpeech();
+      if (s.smart) SmartReturn.dismissAlexa();
       String text;
       try {
         text = s.cloud.transcribe(google, key, wav, language, model);
@@ -251,6 +271,8 @@ public class Dictation extends RecognitionService {
           });
     } catch (Capture.TimedOut e) {
       error(s, SpeechRecognizer.ERROR_SPEECH_TIMEOUT);
+    } catch (Capture.Cancelled e) {
+      error(s, SpeechRecognizer.ERROR_NO_MATCH);
     } catch (IllegalStateException e) {
       error(s, SpeechRecognizer.ERROR_AUDIO);
     } catch (Exception e) {
@@ -265,6 +287,7 @@ public class Dictation extends RecognitionService {
         SpeechRecognizer.RESULTS_RECOGNITION, new ArrayList<>(Collections.singletonList(text)));
     b.putFloatArray(SpeechRecognizer.CONFIDENCE_SCORES, new float[] {-1f});
     s.client.results(b);
+    SmartReturn.syncRemote();
   }
 
   private void error(Session s, int code) {
@@ -280,6 +303,7 @@ public class Dictation extends RecognitionService {
             s.client.error(code);
           } catch (RemoteException ignored) {
           }
+          SmartReturn.syncRemote();
         });
   }
 }

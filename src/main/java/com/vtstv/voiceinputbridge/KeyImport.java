@@ -86,7 +86,7 @@ final class KeyImport {
       if (!payload.matches("[01][!-~]{12,256}")) throw new IOException();
       boolean google = payload.charAt(0) == '1';
       String key = payload.substring(1);
-      if (google == key.startsWith("gsk_")) throw new IOException();
+      if (!Cloud.validKey(google, key)) throw new IOException();
       ui.post(() -> confirm(google, key, code));
     } catch (Exception e) {
       ui.post(() -> {
@@ -109,7 +109,14 @@ final class KeyImport {
         Dictation.clearPending();
         home.choose(google);
         home.toast(home.getString(R.string.saved));
-        try { peer.getOutputStream().write(1); } catch (IOException ignored) {}
+        final LocalSocket socket = peer;
+        peer = null;
+        if (socket != null) {
+          new Thread(() -> {
+            try { socket.getOutputStream().write(1); } catch (IOException ignored) {}
+            try { socket.close(); } catch (IOException ignored) {}
+          }, "KeyImportAck").start();
+        }
       } catch (Exception e) {
         home.toast(home.getString(R.string.storage));
       } finally {
@@ -123,7 +130,15 @@ final class KeyImport {
     ui.removeCallbacks(timeout);
     if (dialog != null) dialog.dismiss();
     dialog = null;
-    try { if (peer != null) peer.close(); } catch (IOException ignored) {}
-    try { if (server != null) server.close(); } catch (IOException ignored) {}
+    final LocalSocket p = peer;
+    final LocalServerSocket s = server;
+    peer = null;
+    server = null;
+    if (p != null || s != null) {
+      new Thread(() -> {
+        try { if (p != null) p.close(); } catch (IOException ignored) {}
+        try { if (s != null) s.close(); } catch (IOException ignored) {}
+      }, "KeyImportClose").start();
+    }
   }
 }

@@ -119,7 +119,6 @@
   <string name="quick_title">Быстрый поиск SmartTube</string>
   <string name="quick_off">SmartTube · Выкл.</string>
   <string name="quick_on">SmartTube · Быстро</string>
-  <string name="quick_manual">Ручной режим</string>
   <string name="quick_enable">Включить быстрый поиск</string>
   <string name="quick_warning">При выборе штатного микрофона SmartTube Beta VoiceInputBridge сразу подготовит запись. Дождись готовности микрофона, удерживай Alexa и отпусти кнопку, чтобы отправить звук в %1$s и автоматически вернуть результат. Alexa также может обработать звук. Smart Return может один раз закрыть результаты поиска Amazon. Быстрый поиск можно отключить в VoiceInputBridge.</string>
 </resources>

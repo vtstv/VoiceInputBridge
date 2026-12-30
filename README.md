@@ -20,19 +20,11 @@ Requirements: Fire TV with Android-based Fire OS (Android 11/API 30 or later, no
 
 | Keyboard | How to use |
 | --- | --- |
-| LeanKey | Open a text field, select its microphone, wait for **Mic ready**, then hold Alexa, speak and release. |
-| Amazon (beta) | Open VoiceInputBridge and enable **Always ready** or **Start auto mode · 10 min**. Open an empty Filmix or SmartTube Beta search field, wait for **Ready**, then hold Alexa, speak and release. |
+| LeanKey / Amazon | In an empty **Filmix** or **SmartTube Beta** search field, wait for **`VIB · Ready`**, then hold Alexa, speak and release. |
+| LeanKey (other fields) | Select LeanKey's microphone, wait for **Mic ready**, then hold Alexa, speak and release. |
 
-**Always ready** is off by default. Amazon mode is limited to tested search fields. Audio goes to your chosen provider; Alexa may also process it. [Privacy](docs/privacy.md)
+**Always ready**, **Universal Smart Return**, and **SmartTube · Quick** are enabled by default and can be turned off anytime on Fire TV. Audio goes to your chosen provider; Alexa may also process it. [Privacy](docs/privacy.md)
 
-SmartTube Beta's native microphone can also use [quick search](docs/setup.md#smarttube-native-microphone), after a one-time confirmation.
-
-After setup, turn off ADB Debugging. The computer is no longer needed.
-
-## Update
-
-On Fire TV, select **Check for updates**. Or download the new installer and choose **Update only** to keep your keys and settings.
-
-[Setup and troubleshooting](docs/setup.md) · [Desktop installer and removal](docs/installer.md) · [Manual ADB setup](docs/manual.md) · [Build from source](docs/build.md)
+[Краткая инструкция на русском](docs/install-ru.md) · [Setup and troubleshooting](docs/setup.md) · [Desktop installer and removal](docs/installer.md) · [Manual ADB setup](docs/manual.md) · [Build from source](docs/build.md)
 
 © Murr · [GitHub](https://github.com/vtstv)

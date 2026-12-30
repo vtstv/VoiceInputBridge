@@ -36,7 +36,7 @@ def clean(data):
         result["provider"] = data["provider"]
     if data.get("task") in TASKS:
         result["task"] = data["task"]
-    result["smart"] = data.get("smart") is True
+    result["smart"] = data.get("smart", True) is not False
     return result
 
 

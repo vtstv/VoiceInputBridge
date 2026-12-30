@@ -7,6 +7,7 @@ import android.content.Context;
 import android.database.ContentObserver;
 import android.provider.Settings;
 import android.os.*;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.accessibility.*;
 import android.widget.Toast;
@@ -56,17 +57,21 @@ public final class SmartReturn extends AccessibilityService {
   private ContentObserver keyboardObserver;
 
   private boolean persistentRequested() {
-    return getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean(AmazonInput.PREF_ALWAYS, false);
+    return getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean(AmazonInput.PREF_ALWAYS, true);
   }
 
   private void syncAlways() {
-    boolean selected = AmazonInput.selected(this);
+    boolean supported = AmazonInput.supportedIme(this);
     boolean permission = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == 0;
-    if (RemoteMode.shouldMonitor(selected, permission, persistentRequested())) {
+    if (RemoteMode.shouldMonitor(supported, permission, persistentRequested())) {
       if (!remote.permanent()) remote.start(true);
-    } else if (!selected || !permission || remote.permanent()) {
+    } else if (!supported || !permission || remote.permanent()) {
       remote.stop();
     }
+  }
+
+  static void pauseForListen() {
+    if (service != null) service.remote.pauseForQuick();
   }
 
   static void syncRemote() {
@@ -76,7 +81,7 @@ public final class SmartReturn extends AccessibilityService {
   static void returnToHome() {
     if (service == null) return;
     service.cancelQuick();
-    service.remote.stop();
+    if (!service.remote.permanent()) service.remote.stop();
     service.syncAlways();
   }
 
@@ -92,9 +97,8 @@ public final class SmartReturn extends AccessibilityService {
 
   int remoteField(AccessibilityNodeInfo root, String app, int expectedWindow, boolean capture) {
     if (quick != null || active || retry || !FieldPolicy.remoteSupported(app) || root == null) return -1;
-    if (!app.contentEquals(root.getPackageName())) return -1;
-    origin = app;
-    AccessibilityNodeInfo f = field(root);
+    if (!TextUtils.equals(app, root.getPackageName())) return -1;
+    AccessibilityNodeInfo f = field(root, app);
     if (f == null) return -1;
     try {
       // The focused node belongs to the field's own window. An active root can be a
@@ -102,6 +106,7 @@ public final class SmartReturn extends AccessibilityService {
       int id = f.getWindowId();
       if (!FieldPolicy.remoteField(f.isFocused(), value(f).isEmpty(), id, expectedWindow)) return -1;
       if (capture) {
+        origin = app;
         anchor = AccessibilityNodeInfo.obtain(f);
         original = "";
         active = remoteRequest = true;
@@ -140,7 +145,9 @@ public final class SmartReturn extends AccessibilityService {
   static android.view.WindowManager indicatorWindow() {
     return service == null ? null : service.getSystemService(android.view.WindowManager.class);
   }
-  private long deadline, started, backAfter;
+  private long deadline, started, backAfter, lastBackAt;
+  private int backAttempts;
+  private boolean backOnAlexa;
   private String transcript, original;
   private int budget;
   private String origin;
@@ -155,14 +162,14 @@ public final class SmartReturn extends AccessibilityService {
     AccessibilityNodeInfo root = s.getRootInActiveWindow();
     try {
       if (root != null
-          && s.origin.contentEquals(root.getPackageName())
+          && TextUtils.equals(s.origin, root.getPackageName())
           && SystemClock.elapsedRealtime() < s.retryUntil) {
-        AccessibilityNodeInfo f = s.field(root);
+        AccessibilityNodeInfo f = s.field(root, s.origin);
         if (f != null)
           try {
             if (f.isFocused() && s.matches(f) && s.original.equals(value(f))) result = s.transcript;
           } finally {
-            f.recycle();
+            if (f != root) f.recycle();
           }
       }
     } finally {
@@ -238,6 +245,9 @@ public final class SmartReturn extends AccessibilityService {
   private void reset() {
     timer.removeCallbacksAndMessages(null);
     remoteRequest = active = search = back = false;
+    backOnAlexa = false;
+    backAttempts = 0;
+    lastBackAt = 0;
     transcript = original = origin = null;
     retry = false;
     if (anchor != null) {
@@ -246,16 +256,183 @@ public final class SmartReturn extends AccessibilityService {
     }
   }
 
+  static void dismissAlexa() {
+    SmartReturn s = service;
+    if (s == null) return;
+    s.timer.post(() -> {
+      if (service != s) return;
+      AccessibilityNodeInfo root = s.getRootInActiveWindow();
+      if (root == null) return;
+      try {
+        if (TextUtils.equals(ALEXA, root.getPackageName())) {
+          log("early close Alexa");
+          if (s.active) {
+            s.backOnAlexa = true;
+            s.back = true;
+            s.lastBackAt = SystemClock.elapsedRealtime();
+          }
+          s.performGlobalAction(GLOBAL_ACTION_BACK);
+        }
+      } finally {
+        root.recycle();
+      }
+    });
+  }
+
+  private boolean blockingOverlay() {
+    AccessibilityNodeInfo root = getRootInActiveWindow();
+    if (root == null) return false;
+    try {
+      CharSequence pkg = root.getPackageName();
+      return TextUtils.equals(ALEXA, pkg) || TextUtils.equals(AMAZON, pkg);
+    } finally {
+      root.recycle();
+    }
+  }
+
+  private boolean resultsOnTop() {
+    AccessibilityNodeInfo root = getRootInActiveWindow();
+    if (root == null) return false;
+    try {
+      return TextUtils.equals(AMAZON, root.getPackageName());
+    } finally {
+      root.recycle();
+    }
+  }
+
+  static void returnWhenClear(Listen owner, String phrase) {
+    SmartReturn s = service;
+    if (s == null || !s.blockingOverlay()) {
+      if (!owner.closed) owner.returnText(phrase);
+      return;
+    }
+    final long deadline = SystemClock.elapsedRealtime() + 4000;
+    final int[] backs = {0};
+    final long[] lastBack = {0};
+    final Handler h = new Handler(Looper.getMainLooper());
+    final Runnable step = new Runnable() {
+      @Override public void run() {
+        if (owner.closed || owner.isFinishing()) return;
+        if (service != s || SystemClock.elapsedRealtime() >= deadline || !s.blockingOverlay()) {
+          owner.returnText(phrase);
+          return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        if (backs[0] < 2 && (backs[0] == 0 || (s.resultsOnTop() && now - lastBack[0] >= 800))) {
+          backs[0]++;
+          lastBack[0] = now;
+          log("closing overlay before LeanKey return");
+          s.performGlobalAction(GLOBAL_ACTION_BACK);
+        }
+        h.postDelayed(this, 150);
+      }
+    };
+    h.post(step);
+  }
+
+  static void insertIntoFilmixOrReturn(Listen owner, String phrase) {
+    SmartReturn s = service;
+    if (s == null) {
+      if (!owner.closed) owner.returnText(phrase);
+      return;
+    }
+    final long deadline = SystemClock.elapsedRealtime() + 4000;
+    final int[] backs = {0};
+    final long[] lastBack = {0};
+    final boolean[] finishedListen = {false};
+    final Handler h = new Handler(Looper.getMainLooper());
+    final Runnable step = new Runnable() {
+      @Override public void run() {
+        if (service != s) {
+          if (!finishedListen[0] && !owner.closed) owner.returnText(phrase);
+          return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        AccessibilityNodeInfo root = s.getRootInActiveWindow();
+        String pkg = null;
+        if (root != null) {
+          try {
+            pkg = root.getPackageName() == null ? null : root.getPackageName().toString();
+          } finally {
+            root.recycle();
+          }
+        }
+        if (TextUtils.equals(ALEXA, pkg) || TextUtils.equals(AMAZON, pkg)) {
+          if (now < deadline && backs[0] < 2
+              && (backs[0] == 0 || (TextUtils.equals(AMAZON, pkg) && now - lastBack[0] >= 800))) {
+            backs[0]++;
+            lastBack[0] = now;
+            log("closing overlay before LeanKey return");
+            s.performGlobalAction(GLOBAL_ACTION_BACK);
+          }
+          if (now < deadline) {
+            h.postDelayed(this, 120);
+            return;
+          }
+          if (!finishedListen[0] && !owner.closed) owner.returnText(phrase);
+          return;
+        }
+        if (!finishedListen[0]) {
+          // If Filmix was right behind Listen, finish Listen without relying on
+          // LeanKey's RecognizerIntentActivity commitText (often dropped by WebView),
+          // then write directly into search-text-input once Filmix regains focus.
+          if (s.lastSupportedApp != null && FILM.equals(s.lastSupportedApp)
+              && now - s.lastSupportedAt < 15000) {
+            finishedListen[0] = true;
+            if (!owner.closed) owner.finish();
+            h.postDelayed(this, 150);
+            return;
+          }
+          if (!owner.closed) owner.returnText(phrase);
+          return;
+        }
+        if (now >= deadline) {
+          log("Filmix direct insert timeout");
+          return;
+        }
+        if (FILM.equals(pkg)) {
+          AccessibilityNodeInfo r = s.getRootInActiveWindow();
+          if (r != null) {
+            try {
+              AccessibilityNodeInfo f = s.field(r, FILM);
+              if (f != null) {
+                try {
+                  Bundle args = new Bundle();
+                  args.putCharSequence(
+                      AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                      FieldPolicy.cleanSearch(phrase));
+                  if (f.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
+                    log("Filmix direct set text accepted");
+                    return;
+                  }
+                } finally {
+                  if (f != r) f.recycle();
+                }
+              }
+            } finally {
+              r.recycle();
+            }
+          }
+        }
+        h.postDelayed(this, 150);
+      }
+    };
+    h.post(step);
+  }
+
+  private volatile String lastSupportedApp;
+  private volatile long lastSupportedAt;
+
   static void abort() {
     if (service != null) service.reset();
   }
 
-  private boolean target(AccessibilityNodeInfo n) {
+  private boolean target(AccessibilityNodeInfo n, String pkg) {
     return n != null
-        && origin.contentEquals(n.getPackageName())
-        && (!FILM.equals(origin)
+        && TextUtils.equals(pkg, n.getPackageName())
+        && (!FILM.equals(pkg)
             || ("search-text-input".equals(n.getViewIdResourceName())
-                && "android.widget.EditText".contentEquals(n.getClassName())))
+                && TextUtils.equals("android.widget.EditText", n.getClassName())))
         && FieldPolicy.safe(
             n.getInputType(), n.isPassword(), n.getViewIdResourceName(), n.getHintText())
         && n.isEditable()
@@ -263,26 +440,26 @@ public final class SmartReturn extends AccessibilityService {
         && n.isVisibleToUser();
   }
 
-  private AccessibilityNodeInfo find(AccessibilityNodeInfo n, int d) {
+  private AccessibilityNodeInfo find(AccessibilityNodeInfo n, int d, String pkg) {
     if (n == null || d > 40 || --budget < 0) return null;
-    if (target(n)) return n;
+    if (target(n, pkg)) return n;
     for (int i = 0; i < n.getChildCount() && budget > 0; i++) {
       AccessibilityNodeInfo child = n.getChild(i);
       if (child == null) continue;
-      AccessibilityNodeInfo result = find(child, d + 1);
+      AccessibilityNodeInfo result = find(child, d + 1, pkg);
       if (child != result) child.recycle();
       if (result != null) return result;
     }
     return null;
   }
 
-  private AccessibilityNodeInfo field(AccessibilityNodeInfo root) {
+  private AccessibilityNodeInfo field(AccessibilityNodeInfo root, String pkg) {
     AccessibilityNodeInfo f = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
-    if (target(f)) return f;
+    if (target(f, pkg)) return f;
     if (f != null) f.recycle();
-    if (!FILM.equals(origin)) return null;
+    if (!FILM.equals(pkg)) return null;
     budget = 180;
-    return find(root, 0);
+    return find(root, 0, pkg);
   }
 
   private static String value(AccessibilityNodeInfo f) {
@@ -307,7 +484,7 @@ public final class SmartReturn extends AccessibilityService {
         log("unsupported window");
         return false;
       }
-      AccessibilityNodeInfo f = field(root);
+      AccessibilityNodeInfo f = field(root, origin);
       if (f == null) {
         log("field unavailable");
         return false;
@@ -324,7 +501,7 @@ public final class SmartReturn extends AccessibilityService {
         }
         anchor = AccessibilityNodeInfo.obtain(f);
       } finally {
-        f.recycle();
+        if (f != root) f.recycle();
       }
       active = true;
       timer.postDelayed(expireCapture, MicTiming.SESSION_MS);
@@ -336,10 +513,18 @@ public final class SmartReturn extends AccessibilityService {
   }
 
   public void onAccessibilityEvent(AccessibilityEvent e) {
+    if (e.getPackageName() != null) {
+      String epkg = e.getPackageName().toString();
+      if (FieldPolicy.remoteSupported(epkg)) {
+        lastSupportedApp = epkg;
+        lastSupportedAt = SystemClock.elapsedRealtime();
+      }
+    }
     if (quick != null) quick.event(e);
-    if (!active || !AMAZON.contentEquals(e.getPackageName())) return;
-    if (SEARCH.contentEquals(e.getClassName())) {
-      if (!search) backAfter = SystemClock.elapsedRealtime() + 550L;
+    remote.onEvent(e);
+    if (!active || !TextUtils.equals(AMAZON, e.getPackageName())) return;
+    if (TextUtils.equals(SEARCH, e.getClassName())) {
+      if (!search) backAfter = SystemClock.elapsedRealtime() + 100L;
       search = true;
       log("search detected");
     } else if (String.valueOf(e.getClassName()).startsWith(AMAZON + ".")) {
@@ -352,10 +537,15 @@ public final class SmartReturn extends AccessibilityService {
     SmartReturn s = service;
     if (s == null || !s.active) return;
     s.timer.removeCallbacks(s.expireCapture);
-    s.transcript = text;
+    s.transcript = (s.remoteRequest || FieldPolicy.remoteSupported(s.origin))
+        ? FieldPolicy.cleanSearch(text) : text;
+    if (s.transcript.isEmpty()) {
+      s.reset();
+      return;
+    }
     s.started = SystemClock.elapsedRealtime();
     s.deadline = s.started + (s.remoteRequest ? 10000 : 40000);
-    s.timer.postDelayed(s::attempt, 300);
+    s.timer.postDelayed(s::attempt, 100);
   }
 
   private void fail() {
@@ -388,17 +578,24 @@ public final class SmartReturn extends AccessibilityService {
       try {
         String pkg = String.valueOf(root.getPackageName());
         // Alexa may stay in the foreground on a network timeout after capture ends.
-        boolean stalledAlexa = ALEXA.equals(pkg) && !search && now - started >= 2000;
+        // Close Alexa promptly once our transcript is ready to avoid launching heavy
+        // Amazon search results that can trigger low-memory kills of WebView apps (Filmix).
+        boolean stalledAlexa = ALEXA.equals(pkg) && !search && !backOnAlexa && now - started >= 350;
         boolean results = AMAZON.equals(pkg) && search && now >= backAfter;
-        if (!back && (results || stalledAlexa)) {
+        boolean canBack = (stalledAlexa && !back)
+            || (results && (backAttempts == 0 || (backAttempts < 2 && now - lastBackAt >= 900)));
+        if (canBack) {
           back = true;
+          if (stalledAlexa) backOnAlexa = true;
+          else backAttempts++;
+          lastBackAt = now;
           log(stalledAlexa ? "closing Alexa" : "requesting Back");
           if (!performGlobalAction(GLOBAL_ACTION_BACK)) {
             fail();
             return;
           }
         } else if (origin.equals(pkg) && (back || now - started >= (remoteRequest ? 2000 : 3000))) {
-          AccessibilityNodeInfo f = field(root);
+          AccessibilityNodeInfo f = field(root, origin);
           if (f != null)
             try {
               if ((remoteRequest && !f.isFocused()) || !matches(f) || !original.equals(value(f))) {
@@ -429,7 +626,7 @@ public final class SmartReturn extends AccessibilityService {
               offerRetry();
               return;
             } finally {
-              f.recycle();
+              if (f != root) f.recycle();
             }
         } else if (!origin.equals(pkg)
             && !AMAZON.equals(pkg)
@@ -441,6 +638,6 @@ public final class SmartReturn extends AccessibilityService {
       } finally {
         root.recycle();
       }
-    timer.postDelayed(this::attempt, 350);
+    timer.postDelayed(this::attempt, 150);
   }
 }

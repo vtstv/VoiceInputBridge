@@ -7,9 +7,13 @@ import android.graphics.PixelFormat;
 import android.media.*;
 import android.os.*;
 import android.provider.Settings;
+import android.text.TextUtils;
 import android.view.*;
 import android.view.accessibility.*;
 import android.widget.TextView;
+import java.util.Arrays;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 /** Explicit opt-in; observe recorder metadata only while showing Ready in a supported field. */
 final class AmazonInput {
@@ -26,10 +30,31 @@ final class AmazonInput {
   private TextView chip;
   private Capture mic;
   private Cloud cloud;
+  private volatile FutureTask<Boolean> pendingApproval;
   private volatile int generation;
   private String[] previousPackages;
   private int previousFlags;
+  private int previousEventTypes;
+  private boolean screenReceiverRegistered;
   private String waitingReason = "";
+
+  private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
+    @Override public void onReceive(Context context, Intent intent) {
+      if (!active()) return;
+      if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+        ui.removeCallbacks(watch);
+        if (mic == null) {
+          disarmRecorder();
+          hide();
+        } else {
+          cancelCapture();
+        }
+      } else if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
+        ui.removeCallbacks(watch);
+        ui.post(watch);
+      }
+    }
+  };
 
   AmazonInput(SmartReturn service) { this.service = service; }
 
@@ -43,6 +68,12 @@ final class AmazonInput {
         || "com.amazon.tv.ime/com.amazon.tv.ime.FireTVIME".equals(ime);
   }
 
+  static boolean supportedIme(Context c) {
+    if (selected(c)) return true;
+    String ime = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
+    return "org.liskovsoft.androidtv.rukeyboard/com.liskovsoft.leankeyboard.ime.LeanbackImeService".equals(ime);
+  }
+
   private void windows(boolean enable) {
     AccessibilityServiceInfo info = service.getServiceInfo();
     if (info == null) {
@@ -53,17 +84,22 @@ final class AmazonInput {
     if (enable) {
       if (scopeSet) return;
       previousFlags = info.flags;
+      previousEventTypes = info.eventTypes;
       previousPackages = info.packageNames == null ? null : info.packageNames.clone();
       info.flags |= flag;
+      info.eventTypes |= AccessibilityEvent.TYPE_WINDOWS_CHANGED
+          | AccessibilityEvent.TYPE_VIEW_FOCUSED;
       // Match the explicit lab session's IME and app event scope, while preserving
       // the normal LeanKey Smart Return subscriptions.
       info.packageNames = new String[] {
           "com.amazon.tv.launcher", "com.amazon.vizzini", "com.amazon.tv.ime",
+          "org.liskovsoft.androidtv.rukeyboard",
           "com.filmix.tv", "org.smarttube.beta"
       };
     } else {
       if (!scopeSet) return;
       info.flags = previousFlags;
+      info.eventTypes = previousEventTypes;
       info.packageNames = previousPackages;
     }
     service.setServiceInfo(info);
@@ -82,15 +118,22 @@ final class AmazonInput {
   boolean active() { return RemoteMode.active(expires, SystemClock.elapsedRealtime()); }
 
   boolean start(boolean always) {
-    if (!selected(service) || !permitted()) return false;
+    if (!(always ? supportedIme(service) : selected(service)) || !permitted()) return false;
     if (active() && permanent() == always) return true;
     stop();
     expires = RemoteMode.deadline(SystemClock.elapsedRealtime(), always);
     waitingReason = "";
     try {
       windows(true);
+      if (!screenReceiverRegistered) {
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(Intent.ACTION_SCREEN_OFF);
+        filter.addAction(Intent.ACTION_SCREEN_ON);
+        service.registerReceiver(screenReceiver, filter);
+        screenReceiverRegistered = true;
+      }
       android.util.Log.i("VoiceInputBridge", always ? "Amazon always mode started" : "Amazon session started");
-      ui.post(watch);
+      if (interactive()) ui.post(watch);
       if (!always) ui.postDelayed(this::stop, RemoteMode.TEMP_MS);
       return true;
     } catch (RuntimeException unavailable) {
@@ -143,8 +186,22 @@ final class AmazonInput {
     }
   }
 
+  void onEvent(AccessibilityEvent e) {
+    if (!active() || !interactive()) return;
+    int type = e.getEventType();
+    if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+        || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED
+        || type == AccessibilityEvent.TYPE_VIEW_FOCUSED) {
+      ui.removeCallbacks(watch);
+      ui.postDelayed(watch, 80);
+    }
+  }
+
   private void cancelCapture() {
     generation++;
+    FutureTask<Boolean> approval = pendingApproval;
+    pendingApproval = null;
+    if (approval != null) approval.cancel(true);
     if (mic != null) mic.closed = true;
     if (cloud != null) cloud.cancel();
     mic = null;
@@ -159,6 +216,11 @@ final class AmazonInput {
     android.util.Log.i("VoiceInputBridge", "Amazon session ended");
     expires = 0;
     ui.removeCallbacksAndMessages(null);
+    if (screenReceiverRegistered) {
+      screenReceiverRegistered = false;
+      try { service.unregisterReceiver(screenReceiver); }
+      catch (IllegalArgumentException ignored) {}
+    }
     disarmRecorder();
     cancelCapture();
     try { windows(false); }
@@ -204,8 +266,9 @@ final class AmazonInput {
       if (w.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
         AccessibilityNodeInfo n = w.getRoot();
         if (n != null) {
-          found |= n.getPackageName() != null
-              && "com.amazon.tv.ime".contentEquals(n.getPackageName());
+          CharSequence pkg = n.getPackageName();
+          found |= TextUtils.equals("com.amazon.tv.ime", pkg)
+              || TextUtils.equals("org.liskovsoft.androidtv.rukeyboard", pkg);
           n.recycle();
         }
       }
@@ -225,7 +288,7 @@ final class AmazonInput {
 
   private boolean ready() {
     if (!interactive()) return waiting("screen-inactive");
-    if (!keyboard()) return waiting("keyboard-unavailable");
+    if (!permanent() && !keyboard()) return waiting("keyboard-unavailable");
     AccessibilityNodeInfo root = service.getRootInActiveWindow();
     if (root == null) return waiting("active-window-unavailable");
     try {
@@ -249,21 +312,26 @@ final class AmazonInput {
 
   private final Runnable watch = new Runnable() {
     public void run() {
-      if (!active() || !selected(service) || !permitted()) {
+      if (!active() || !(permanent() ? supportedIme(service) : selected(service)) || !permitted()) {
         stop();
+        return;
+      }
+      if (!interactive()) {
+        if (mic == null) { disarmRecorder(); hide(); }
+        else cancelCapture();
         return;
       }
       try {
         if (mic == null) {
           if (!ready()) { disarmRecorder(); hide(); }
-        } else if (!interactive() || leftCaptureContext()) {
+        } else if (leftCaptureContext()) {
           cancelCapture();
         }
       } catch (RuntimeException unavailable) {
         stop();
         return;
       }
-      ui.postDelayed(this, 450);
+      ui.postDelayed(this, 1500);
     }
   };
 
@@ -289,12 +357,21 @@ final class AmazonInput {
   private void recordingChanged(java.util.List<AudioRecordingConfiguration> configs) {
     boolean edge = quiet;
     quiet = configs.isEmpty();
+    if (Listen.foreground) return;
     if (!edge || mic != null || window < 0 || chip == null || configs.size() != 1
-        || !active() || !selected(service) || !permitted() || !interactive()) return;
+        || !active() || !(permanent() ? supportedIme(service) : selected(service))
+        || !permitted() || !interactive()) return;
     AudioRecordingConfiguration config = configs.get(0);
-    if (config.getClientAudioSource() != MediaRecorder.AudioSource.VOICE_RECOGNITION
-        || config.getFormat().getSampleRate() != 16000 || !keyboard()
-        || !service.remoteField(app, window)) return;
+    int src = config.getClientAudioSource();
+    int rate = config.getFormat().getSampleRate();
+    if (src != MediaRecorder.AudioSource.VOICE_RECOGNITION || rate != 16000) {
+      android.util.Log.i("VoiceInputBridge", "Amazon input ignored recorder: src=" + src + " rate=" + rate);
+      return;
+    }
+    if ((!permanent() && !keyboard()) || !service.remoteField(app, window)) {
+      android.util.Log.i("VoiceInputBridge", "Amazon input ignored: field-or-keyboard-lost");
+      return;
+    }
     captureApp = app;
     window = -1;
     app = null;
@@ -312,26 +389,35 @@ final class AmazonInput {
 
   private void run(int id, long deadline, Capture session, Cloud provider) {
     String result = null;
+    byte[] wav = null;
     try {
-      byte[] wav = session.read(t -> {}, () -> {}, 2000);
+      wav = session.read(t -> {}, () -> {}, 2000);
       if (wav == null || generation != id || SystemClock.elapsedRealtime() >= deadline) return;
       SharedPreferences prefs = service.getSharedPreferences("settings", Context.MODE_PRIVATE);
       boolean google = prefs.getBoolean("gemini", false);
       String key = Page.vault(prefs, google ? "Gemini" : "GroqCloud", null);
-      if (key.isEmpty() || generation != id || !selected(service) || !permitted()) return;
+      if (key.isEmpty() || generation != id
+          || !(permanent() ? supportedIme(service) : selected(service)) || !permitted()) return;
       // The UI thread verifies the captured session still belongs to the original
       // app or the known Amazon transition before speech can leave the device.
-      java.util.concurrent.FutureTask<Boolean> allowed = new java.util.concurrent.FutureTask<>(() ->
-          generation == id && active() && selected(service) && permitted() && interactive()
+      FutureTask<Boolean> allowed = new FutureTask<>(() ->
+          generation == id && active()
+              && (permanent() ? supportedIme(service) : selected(service))
+              && permitted() && interactive()
               && inCaptureContext(activePackage())
               && show(R.string.remote_processing));
-      if (!ui.post(allowed) || !allowed.get(2, java.util.concurrent.TimeUnit.SECONDS)
+      pendingApproval = allowed;
+      if (!ui.post(allowed) || !allowed.get(2, TimeUnit.SECONDS)
           || generation != id) return;
+      pendingApproval = null;
+      SmartReturn.dismissAlexa();
       result = provider.transcribe(google, key, wav,
           Language.resolve(prefs.getString(Language.PREF, Language.DEFAULT)), Models.selected(prefs, google));
     } catch (Exception failed) {
       // Do not log provider responses or transcripts.
     } finally {
+      pendingApproval = null;
+      if (wav != null) Arrays.fill(wav, (byte) 0);
       final String text = result;
       ui.post(() -> {
         if (generation != id) return;
@@ -339,7 +425,9 @@ final class AmazonInput {
         cloud = null;
         captureApp = null;
         hide();
-        service.endRemoteRequest(SystemClock.elapsedRealtime() < deadline && selected(service) ? text : null);
+        service.endRemoteRequest(
+            SystemClock.elapsedRealtime() < deadline
+                && (permanent() ? supportedIme(service) : selected(service)) ? text : null);
       });
     }
   }

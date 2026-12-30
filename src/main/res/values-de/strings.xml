@@ -119,7 +119,6 @@
   <string name="quick_title">SmartTube-Schnellsuche</string>
   <string name="quick_off">SmartTube · Aus</string>
   <string name="quick_on">SmartTube · Schnell</string>
-  <string name="quick_manual">Manueller Modus</string>
   <string name="quick_enable">Schnellsuche aktivieren</string>
   <string name="quick_warning">Beim Auswählen des SmartTube-Beta-Mikrofons bereitet VoiceInputBridge die Aufnahme sofort vor. Auf die Mikrofonbereitschaft warten, Alexa gedrückt halten und loslassen, um Audio an %1$s zu senden und das Ergebnis automatisch zurückzugeben. Alexa kann Audio ebenfalls verarbeiten. Smart Return kann die Amazon-Suchergebnisse einmal schließen. Die Schnellsuche lässt sich jederzeit in VoiceInputBridge ausschalten.</string>
 </resources>

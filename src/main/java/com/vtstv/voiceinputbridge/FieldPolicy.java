@@ -61,4 +61,28 @@ final class FieldPolicy {
     if (start < 0 || end < start || end > old.length()) return null;
     return old.substring(0, start) + phrase + old.substring(end);
   }
+
+  static String cleanSearch(String text) {
+    if (text == null) return "";
+    String s = text.trim();
+    while (s.length() >= 2) {
+      char first = s.charAt(0), last = s.charAt(s.length() - 1);
+      boolean paired = (first == '"' && last == '"')
+          || (first == '\'' && last == '\'')
+          || (first == '\u00ab' && last == '\u00bb')
+          || (first == '\u201c' && last == '\u201d');
+      if (!paired) break;
+      s = s.substring(1, s.length() - 1).trim();
+    }
+    int end = s.length();
+    while (end > 0) {
+      char ch = s.charAt(end - 1);
+      if (ch == '.' || ch == ',' || ch == ';' || ch == ':' || ch == '\u2026' || ch == '\u3002') {
+        end--;
+      } else {
+        break;
+      }
+    }
+    return s.substring(0, end).trim();
+  }
 }

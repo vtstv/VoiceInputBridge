@@ -202,7 +202,7 @@ public class Home extends Page {
   }
 
   private int mode() {
-    return prefs.getBoolean(SmartReturn.PREF, false) ? 2
+    return prefs.getBoolean(SmartReturn.PREF, true) ? 2
         : prefs.getBoolean(Dictation.TWO_STEP, false) ? 1 : 0;
   }
 
@@ -220,13 +220,13 @@ public class Home extends Page {
   }
 
   private void toggleAlways() {
-    if (prefs.getBoolean(AmazonInput.PREF_ALWAYS, false)) {
+    if (prefs.getBoolean(AmazonInput.PREF_ALWAYS, true)) {
       prefs.edit().putBoolean(AmazonInput.PREF_ALWAYS, false).apply();
       SmartReturn.stopRemote();
       keyboardMode();
       return;
     }
-    if (!AmazonInput.selected(this)) return;
+    if (!AmazonInput.supportedIme(this)) return;
     if (!hasKey()) { editKey(); return; }
     if (!granted(getPackageName(), AUDIO)) { showPermissions(); return; }
     if (!SmartReturn.connected()) { toast(getString(R.string.enable)); return; }
@@ -242,7 +242,7 @@ public class Home extends Page {
   }
 
   private void toggleQuick() {
-    if (prefs.getBoolean(QuickSearchPolicy.PREF, false)) {
+    if (prefs.getBoolean(QuickSearchPolicy.PREF, true)) {
       prefs.edit().putBoolean(QuickSearchPolicy.PREF, false).apply();
       keyboardMode();
       return;
@@ -257,10 +257,10 @@ public class Home extends Page {
   }
 
   private void keyboardMode() {
-    quickMode.setText(getString(prefs.getBoolean(QuickSearchPolicy.PREF, false)
+    quickMode.setText(getString(prefs.getBoolean(QuickSearchPolicy.PREF, true)
         ? R.string.quick_on : R.string.quick_off));
     boolean amazon = AmazonInput.selected(this);
-    boolean always = prefs.getBoolean(AmazonInput.PREF_ALWAYS, false);
+    boolean always = prefs.getBoolean(AmazonInput.PREF_ALWAYS, true);
     keyboardTitle.setText(amazon ? getString(R.string.remote_title) : "LeanKey");
     search.setVisibility(amazon ? View.GONE : View.VISIBLE);
     ((View)remote.getParent()).setVisibility(amazon || always ? View.VISIBLE : View.GONE);
@@ -620,7 +620,7 @@ public class Home extends Page {
 
   boolean save(EditText entry) {
     String k = entry.getText().toString().trim();
-    if (!k.matches("[!-~]{12,256}") || google == k.startsWith("gsk_")) {
+    if (!Cloud.validKey(google, k)) {
       toast(getString(R.string.check_key));
       return false;
     }
@@ -639,8 +639,11 @@ public class Home extends Page {
   protected void onActivityResult(int code, int result, Intent data) {
     super.onActivityResult(code, result, data);
     if (code == 1 && result == RESULT_OK && data != null) {
-      search.setText(data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS).get(0));
-      android.util.Log.i("VoiceInputBridge", "Test field received result");
+      java.util.ArrayList<String> matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+      if (matches != null && !matches.isEmpty()) {
+        search.setText(matches.get(0));
+        android.util.Log.i("VoiceInputBridge", "Test field received result");
+      }
     }
   }
 }

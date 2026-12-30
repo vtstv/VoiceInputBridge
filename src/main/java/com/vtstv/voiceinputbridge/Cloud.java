@@ -23,6 +23,10 @@ final class Cloud {
         .start();
   }
 
+  static boolean validKey(boolean google, String key) {
+    return key != null && key.matches("[!-~]{12,256}") && google != key.startsWith("gsk_");
+  }
+
   static byte[] wav(byte[] pcm, int size) {
     ByteBuffer b = ByteBuffer.allocate(44 + size).order(ByteOrder.LITTLE_ENDIAN);
     b.putInt(0x46464952).putInt(size + 36).putInt(0x45564157).putInt(0x20746d66).putInt(16);
@@ -54,7 +58,8 @@ final class Cloud {
       c.setRequestMethod("POST");
       c.setDoOutput(true);
       c.setUseCaches(false);
-      byte[] body;
+      byte[] header = null, footer = null, body = null;
+      long contentLength;
       if (google) {
         c.setRequestProperty("x-goog-api-key", key);
         c.setRequestProperty("Content-Type", "application/json");
@@ -77,29 +82,41 @@ final class Cloud {
             utf(
                 new JSONObject()
                     .put("contents", new JSONArray().put(new JSONObject().put("parts", parts)))
+                    .put("generationConfig", new JSONObject().put("temperature", 0))
                     .toString());
+        contentLength = body.length;
       } else {
         c.setRequestProperty("Authorization", "Bearer " + key);
         String boundary = "Mur" + java.util.UUID.randomUUID();
         c.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
         String field = "--" + boundary + "\r\nContent-Disposition: form-data; name=\"";
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        out.write(
+        header =
             utf(
                 field
                     + "model\"\r\n\r\n" + model + "\r\n"
+                    + field
+                    + "temperature\"\r\n\r\n0\r\n"
                     + Language.groqField(field, language)
                     + field
-                    + "file\"; filename=\"speech.wav\"\r\nContent-Type: audio/wav\r\n\r\n"));
-        out.write(wav);
-        out.write(utf("\r\n--" + boundary + "--\r\n"));
-        body = out.toByteArray();
+                    + "file\"; filename=\"speech.wav\"\r\nContent-Type: audio/wav\r\n\r\n");
+        footer = utf("\r\n--" + boundary + "--\r\n");
+        contentLength = header.length + (long) wav.length + footer.length;
       }
       if (cancelled) throw new InterruptedIOException();
-      c.setFixedLengthStreamingMode(body.length);
+      c.setFixedLengthStreamingMode(contentLength);
       try (OutputStream os = c.getOutputStream()) {
-        if (!cancelled) os.write(body);
+        if (cancelled) throw new InterruptedIOException();
+        if (body != null) {
+          os.write(body);
+        } else {
+          os.write(header);
+          if (cancelled) throw new InterruptedIOException();
+          os.write(wav);
+          if (cancelled) throw new InterruptedIOException();
+          os.write(footer);
+        }
       }
+      if (cancelled) throw new InterruptedIOException();
       int code = c.getResponseCode();
       android.util.Log.i("VoiceInputBridge", "HTTP " + code);
       if (code != 200) throw new IOException("HTTP " + code);
@@ -113,16 +130,16 @@ final class Cloud {
         }
       }
       JSONObject data = new JSONObject(result.toString("UTF-8"));
-      if (!google) return data.getString("text").trim();
-      JSONArray parts =
-          data.getJSONArray("candidates")
-              .getJSONObject(0)
-              .getJSONObject("content")
-              .getJSONArray("parts");
+      if (!google) return data.optString("text", "").trim();
+      JSONArray candidates = data.optJSONArray("candidates");
+      JSONObject first = candidates != null && candidates.length() > 0 ? candidates.optJSONObject(0) : null;
+      JSONObject content = first != null ? first.optJSONObject("content") : null;
+      JSONArray parts = content != null ? content.optJSONArray("parts") : null;
+      if (parts == null) return "";
       StringBuilder answer = new StringBuilder();
       for (int i = 0; i < parts.length(); i++) {
-        JSONObject p = parts.getJSONObject(i);
-        if (!p.optBoolean("thought")) answer.append(p.optString("text", ""));
+        JSONObject p = parts.optJSONObject(i);
+        if (p != null && !p.optBoolean("thought")) answer.append(p.optString("text", ""));
       }
       return answer.toString().trim();
     } finally {

@@ -16,6 +16,7 @@ final class RemoteMode {
   static boolean captureContext(String origin, String top, boolean allowTransition) {
     if (origin == null || top == null || !FieldPolicy.remoteSupported(origin)) return false;
     return origin.equals(top) || (allowTransition && ("com.amazon.vizzini".equals(top)
-        || "com.amazon.tv.launcher".equals(top) || "com.amazon.tv.ime".equals(top)));
+        || "com.amazon.tv.launcher".equals(top) || "com.amazon.tv.ime".equals(top)
+        || "org.liskovsoft.androidtv.rukeyboard".equals(top)));
   }
 }
