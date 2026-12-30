@@ -42,7 +42,7 @@ Run the check again. Look for `granted=true` on all three lines. If Fire OS refu
 
 ## Dictation language
 
-Open **VoiceInputBridge → Dictation language**. Use Up or Down to move one row, Left or Right to jump five rows, and Select to save. Back cancels. Language names follow the interface language. Russian is the default for dictation. The interface starts in English. Select **Interface language** at the bottom right to change the menus, prompts and notifications without changing recognition.
+Open **VoiceInputBridge → Dictation language**. Use Up or Down to move one row, Left or Right to jump five rows, and Select to save. Back cancels. Language names follow the interface language. Russian is the default for dictation. The interface starts in English. Select **Interface language** at the bottom left to change the menus, prompts and notifications without changing recognition.
 
 - Choose a specific language for short searches. **Auto-detect** lets the provider identify the language for each recording.
 - Both providers offer Czech, Dutch, English, French, German, Greek, Hungarian, Italian, Polish, Portuguese, Romanian, Russian, Spanish, Swedish, Turkish and Ukrainian.
@@ -65,13 +65,15 @@ Universal Smart Return works when LeanKey starts recognition and Android exposes
 
 1. Enable **VoiceInputBridge Smart Return** under Accessibility. If Fire OS has no service picker, use the ADB steps below.
 2. In VoiceInputBridge, choose **Insertion → Universal Smart Return**.
-3. Focus the field and select the LeanKey microphone. Hold Alexa while speaking, then release. Wait for insertion without navigating.
+3. Focus the field, select the LeanKey microphone and wait for **Mic ready**. Hold Alexa while speaking, then release. Wait for insertion without navigating.
 
 | Field tested on Fire TV | Result |
 | --- | --- |
 | Filmix search | Replaced the previous query after returning from Amazon. |
 | SmartTube Beta main search | Inserted the query. The channel filter did not start recognition in testing. |
 | VoiceInputBridge test field | Inserted the transcript. |
+
+With Smart Return connected, **Mic ready** shows the seconds left to start speaking. The indicator turns amber for the last 10 seconds and disappears when audio arrives. Without accessibility access, a brief message signals readiness. If the 60-second wait expires, select the keyboard microphone again. Recordings are limited to 12 seconds.
 
 After transcription the service can request Back once, either when Alexa still has focus after two seconds or at least 550 ms after detecting Amazon search. It waits up to 40 seconds for the original field. The microphone is already released during this wait. Filmix uses its dedicated search field ID. Elsewhere the original app, window, focused node, class, ID and text must match. Text is inserted at the original cursor or replaces a selection. The receiving app controls search submission.
 
@@ -115,6 +117,7 @@ The app cannot identify the original field. Check the destination before pressin
 | Symptom | What to check |
 | --- | --- |
 | Missing launcher tile | Look under **TV Apps** or run `adb shell am start -n com.vtstv.voiceinputbridge/.Home`. |
+| LeanKey opens a separate voice dialog after an update | Open VoiceInputBridge once, return to the search field and select the LeanKey microphone again. With Smart Return enabled, the countdown should appear above the keyboard. |
 | Black screen after selecting the microphone | Use **Check permissions** in the installer or check microphone access for both apps and both LeanKey storage grants. Its permissions screen crashed on the tested build when access was missing. |
 | Only Alexa opens | Select the keyboard microphone first. The remote button alone still invokes Alexa. |
 | Test voice works but the field stays empty | Verify the service setting and the active keyboard. A separate recognition window lost the original field on the tested device. |

@@ -63,6 +63,7 @@ public class Dictation extends RecognitionService {
   private static final String LEAN = "org.liskovsoft.androidtv.rukeyboard";
 
   private static final class Session {
+    final MicIndicator indicator = new MicIndicator();
     final Capture mic = new Capture();
     final Cloud cloud = new Cloud();
     final Callback client;
@@ -79,6 +80,7 @@ public class Dictation extends RecognitionService {
   private void cancel() {
     if (current != null) {
       SmartReturn.abort();
+      current.indicator.hide();
       current.mic.closed = true;
       current.cloud.cancel();
       current = null;
@@ -91,7 +93,10 @@ public class Dictation extends RecognitionService {
   }
 
   protected void onStopListening(Callback c) {
-    if (current != null) current.mic.finishAudio = true;
+    if (current != null) {
+      current.indicator.hide();
+      current.mic.finishAudio = true;
+    }
   }
 
   public void onDestroy() {
@@ -138,7 +143,7 @@ public class Dictation extends RecognitionService {
       Session s = new Session(c, staged || smart);
       s.smart = smart;
       current = s;
-      if (smart) window(Ui.localized(this).getString(R.string.waiting_voice), 65000L);
+      if (smart) window(Ui.localized(this).getString(R.string.waiting_voice), MicTiming.SESSION_MS);
       else if (staged) {
         String saved = pending.take(SystemClock.elapsedRealtime());
         timer.removeCallbacks(expire);
@@ -148,16 +153,9 @@ public class Dictation extends RecognitionService {
           Log.i("VoiceInputBridge", "Two-step result returned");
           return;
         }
-        window(Ui.localized(this).getString(R.string.waiting_remote), 65000L);
+        window(Ui.localized(this).getString(R.string.waiting_remote), MicTiming.SESSION_MS);
       }
-      Log.i("VoiceInputBridge", "LeanKey service ready");
-      c.readyForSpeech(new Bundle());
       String language = Language.resolve(prefs.getString(Language.PREF, Language.DEFAULT));
-      Toast.makeText(
-              this,
-              Ui.localized(this).getString(R.string.hold) + "  ·  " + Ui.language(Ui.localized(this), language) + "  ·  " + provider,
-              Toast.LENGTH_SHORT)
-          .show();
       String model = Models.selected(prefs, google);
       new Thread(() -> listen(s, google, key, language, model)).start();
     } catch (Exception e) {
@@ -173,11 +171,27 @@ public class Dictation extends RecognitionService {
     try {
       byte[] wav =
           s.mic.read(
+              start -> {
+                try {
+                  s.client.readyForSpeech(new Bundle());
+                  ui.post(() -> {
+                    if (current == s && !s.mic.closed && !s.mic.finishAudio) {
+                      s.indicator.show(this, start, null);
+                      Log.i("VoiceInputBridge", "LeanKey service ready");
+                    }
+                  });
+                } catch (RemoteException e) {
+                  s.mic.closed = true;
+                  error(s, SpeechRecognizer.ERROR_CLIENT);
+                }
+              },
               () -> {
+                ui.post(s.indicator::hide);
                 try {
                   s.client.beginningOfSpeech();
                 } catch (RemoteException e) {
                   s.mic.closed = true;
+                  error(s, SpeechRecognizer.ERROR_CLIENT);
                 }
               });
       if (wav == null || s.mic.closed) return;
@@ -234,6 +248,8 @@ public class Dictation extends RecognitionService {
             } catch (RemoteException ignored) {
             }
           });
+    } catch (Capture.TimedOut e) {
+      error(s, SpeechRecognizer.ERROR_SPEECH_TIMEOUT);
     } catch (IllegalStateException e) {
       error(s, SpeechRecognizer.ERROR_AUDIO);
     } catch (Exception e) {
@@ -254,6 +270,7 @@ public class Dictation extends RecognitionService {
     ui.post(
         () -> {
           if (current != s) return;
+          s.indicator.hide();
           current = null;
           endWindow();
           SmartReturn.abort();

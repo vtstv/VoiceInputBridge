@@ -25,7 +25,7 @@
 | GroqCloud | `whisper-large-v3-turbo` | `api.groq.com` |
 | Gemini | `gemini-3.1-flash-lite` | `generativelanguage.googleapis.com` |
 
-- Capture waits up to 20 seconds for input and accepts up to 12 seconds of 16 kHz mono audio. A 700 ms gap in incoming samples ends capture.
+- Capture waits up to 60 seconds for input and accepts up to 12 seconds of 16 kHz mono audio. A 700 ms gap in incoming samples ends capture.
 - VoiceInputBridge keeps audio in memory, sends it over HTTPS and does not save audio files or a transcript history. The receiving app and keyboard control inserted text.
 - The selected provider receives the audio and the selected language hint or an automatic detection request. There is no automatic failover. Alexa may process the same button press independently.
 - Keys are encrypted with Android Keystore and stored in app-private preferences. Select a provider and confirm **API key → Remove key** to forget its local key. Revoke exposed keys with the provider.

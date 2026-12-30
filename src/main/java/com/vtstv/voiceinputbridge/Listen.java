@@ -15,6 +15,7 @@ public class Listen extends Page {
   Button main;
   final Cloud cloud = new Cloud();
   volatile boolean closed;
+  final MicIndicator indicator = new MicIndicator();
   Capture capture = new Capture();
   boolean busy, automatic, autoStartPending;
   String key = "", result;
@@ -80,6 +81,7 @@ public class Listen extends Page {
   void go() {
     if (closed || isFinishing()) return;
     if (busy) {
+      indicator.hide();
       capture.finishAudio = true;
       return;
     }
@@ -99,7 +101,7 @@ public class Listen extends Page {
     }
     busy = true;
     capture.finishAudio = false;
-    title.setText(getString(R.string.hold));
+    title.setText(getString(R.string.mic_starting));
     detail.setText(getString(R.string.waiting, provider()));
     main.setText(getString(R.string.finish_send));
     if (automatic)
@@ -134,9 +136,18 @@ public class Listen extends Page {
     if (closed) return;
     byte[] audio;
     try {
-      audio = capture.read(() -> post(() -> title.setText(getString(R.string.listening))));
+      audio = capture.read(
+          start -> post(() -> {
+            if (!capture.finishAudio) indicator.show(this, start, title);
+          }),
+          () -> post(() -> {
+            indicator.hide();
+            title.setText(getString(R.string.listening));
+          }));
     } catch (IllegalStateException e) {
-      fail(getString(e instanceof Capture.Unclear ? R.string.unclear : R.string.mic));
+      post(indicator::hide);
+      fail(getString(e instanceof Capture.TimedOut ? R.string.mic_timeout
+          : e instanceof Capture.Unclear ? R.string.unclear : R.string.mic));
       return;
     }
     if (audio == null || closed) return;
@@ -179,6 +190,7 @@ public class Listen extends Page {
 
   void close() {
     if (!closed) {
+      indicator.hide();
       closed = true;
       capture.closed = true;
       cloud.cancel();

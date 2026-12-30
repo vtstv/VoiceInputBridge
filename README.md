@@ -18,7 +18,9 @@ You need a Fire TV running Android 11 (API 30) or later, an Alexa Voice Remote, 
 4. **Choose a provider.** Enter the API key in the masked field or leave it blank to enter on the TV. For automatic return from Amazon search, enable **Smart Return**. Review [permissions](#permissions-and-privacy) before clicking **Continue**.
 5. **Confirm on both devices.** Approve ADB debugging on the TV and check the model and address on the computer. For key transfer, compare the pairing codes. Only if they match, select **Save key** on the TV.
 6. **Set up dictation.** Open VoiceInputBridge. If you skipped the key, select **Provider**, then **API key** and save it. Choose **Model** and **Dictation language**. If you granted accessibility access, select **Insertion → Universal Smart Return**.
-7. **Try it.** Open a search field, select the **LeanKey microphone first**, then hold **Alexa**, speak and release. Check the text. Turn off ADB Debugging when finished. Dictation works without the computer.
+7. **Try it.** Open a search field, select the **LeanKey microphone first** and wait for **Mic ready**. Hold **Alexa** within 60 seconds, speak and release. Check the text. Turn off ADB Debugging when finished. Dictation works without the computer.
+
+**Mic ready** means the recorder is ready for the remote. With Smart Return connected, a green countdown appears above the keyboard and turns amber for the last 10 seconds. Without it, LeanKey shows a brief notice. If time runs out, select the keyboard microphone again. Each recording is limited to 12 seconds.
 
 Both interfaces start in English. Choose English, Russian or German using **Language** in the installer or **Interface language** on the TV. [Dictation language](docs/setup.md#dictation-language) is independent and defaults to Russian. Choose from 16 languages or auto-detection.
 
@@ -234,6 +236,8 @@ adb disconnect "$tv"
 Turn off ADB Debugging if enabled only for setup. Dictation works without the computer.
 
 ## Update
+
+After updating, open VoiceInputBridge once before using the LeanKey microphone. If LeanKey opens a separate voice dialog, return to VoiceInputBridge, then reopen the search field and try again.
 
 ### On Fire TV
 

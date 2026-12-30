@@ -56,7 +56,9 @@
   <string name="start">Начать с %1$s</string>
   <string name="first">Сначала сохраните ключ API %1$s в VoiceInputBridge.</string>
   <string name="settings">Открыть настройки</string>
-  <string name="hold">Удерживайте Alexa и говорите</string>
+  <string name="mic_ready">Микрофон готов  ·  Удерживайте Alexa  ·  %1$d с</string>
+  <string name="mic_starting">Включаем микрофон…</string>
+  <string name="mic_timeout">За 60 секунд звук не поступил. Повторите попытку.</string>
   <string name="waiting">Ожидание звука… Отпустите кнопку для отправки в %1$s.</string>
   <string name="release_audio">Отпустите Alexa для отправки до 12 секунд звука в %1$s и автовставки текста. Alexa тоже может обработать звук.</string>
   <string name="permission">Нужен доступ к микрофону.</string>

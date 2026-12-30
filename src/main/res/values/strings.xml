@@ -56,7 +56,9 @@
   <string name="start">Start with %1$s</string>
   <string name="first">Open VoiceInputBridge and save a %1$s API key first.</string>
   <string name="settings">Open settings</string>
-  <string name="hold">Hold Alexa and speak</string>
+  <string name="mic_ready">Mic ready  ·  Hold Alexa  ·  %1$d s</string>
+  <string name="mic_starting">Starting microphone…</string>
+  <string name="mic_timeout">No audio received in 60 seconds. Try again.</string>
   <string name="waiting">Waiting for audio… Release to send to %1$s.</string>
   <string name="release_audio">Release Alexa to send up to 12 seconds to %1$s and insert text automatically. Alexa may also process audio.</string>
   <string name="permission">Microphone permission is required.</string>

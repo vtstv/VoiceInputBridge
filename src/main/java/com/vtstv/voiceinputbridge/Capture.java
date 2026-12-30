@@ -7,10 +7,12 @@ import android.os.SystemClock;
 final class Capture {
   static final class Unclear extends IllegalStateException {}
 
+  static final class TimedOut extends IllegalStateException {}
+
   volatile boolean closed, finishAudio;
 
-  byte[] read(Runnable started) {
-    byte[] audio = new byte[32000 * 12];
+  byte[] read(java.util.function.LongConsumer ready, Runnable started) {
+    byte[] audio = new byte[32000 * MicTiming.RECORD_SECONDS];
     int n = 0, peak = 0;
     try {
       AudioRecord rec =
@@ -26,10 +28,11 @@ final class Capture {
         if (rec.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING)
           throw new IllegalStateException();
         long start = SystemClock.elapsedRealtime(), last = start;
+        ready.accept(start);
         android.util.Log.i("VoiceInputBridge", "Waiting for remote");
         while (!closed && !finishAudio && n < audio.length) {
           long now = SystemClock.elapsedRealtime();
-          if ((n == 0 && now - start > 20000) || now - start > 33000 || (n > 0 && now - last > 700))
+          if (MicTiming.finished(now - start, now - last, n > 0))
             break;
           int count =
               rec.read(audio, n, Math.min(3200, audio.length - n), AudioRecord.READ_NON_BLOCKING);
@@ -51,6 +54,7 @@ final class Capture {
       throw new IllegalStateException();
     }
     if (closed) return null;
+    if (n == 0 && !finishAudio) throw new TimedOut();
     if (n < 10000 || peak < 45) {
       throw new Unclear();
     }

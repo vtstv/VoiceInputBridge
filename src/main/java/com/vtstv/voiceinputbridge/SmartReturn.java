@@ -21,7 +21,12 @@ public final class SmartReturn extends AccessibilityService {
     connectionListener = listener;
   }
   private final Handler timer = new Handler(Looper.getMainLooper());
+  private final Runnable expireCapture = this::reset;
   private boolean active, search, back;
+
+  static android.view.WindowManager indicatorWindow() {
+    return service == null ? null : service.getSystemService(android.view.WindowManager.class);
+  }
   private long deadline, started, backAfter;
   private String transcript, original;
   private int budget;
@@ -180,7 +185,7 @@ public final class SmartReturn extends AccessibilityService {
         f.recycle();
       }
       active = true;
-      timer.postDelayed(this::reset, 65000);
+      timer.postDelayed(expireCapture, MicTiming.SESSION_MS);
       log("armed");
       return true;
     } finally {
@@ -203,6 +208,7 @@ public final class SmartReturn extends AccessibilityService {
   static void complete(String text) {
     SmartReturn s = service;
     if (s == null || !s.active) return;
+    s.timer.removeCallbacks(s.expireCapture);
     s.transcript = text;
     s.started = SystemClock.elapsedRealtime();
     s.deadline = s.started + 40000;
