@@ -4,9 +4,9 @@ Dictate into LeanKey with the Alexa Voice Remote. VoiceInputBridge sends a short
 
 [Download the latest release](https://github.com/vtstv/VoiceInputBridge/releases/latest) · [Quick start](#quick-start) · [Manual setup](#manual-setup) · [Recover voice input](#recover-voice-input) · [Update](#update) · [Uninstall](#uninstall) · [Troubleshooting](docs/setup.md#troubleshooting)
 
-![VoiceInputBridge on Fire TV before setup, with Check for updates, Check access and Interface language along the bottom](docs/images/fire-tv.png)
+![VoiceInputBridge on Fire TV before setup, with three controls at the bottom left and the Murr credit and GitHub link at the bottom right](docs/images/fire-tv.png)
 
-Already installed? [Check for updates on Fire TV](#update). GitHub is contacted for updates only when you press the button.
+Already installed? Select [Check for updates](#update) at the bottom left. The app checks GitHub only when you press this button.
 
 ## Quick start
 
@@ -23,6 +23,8 @@ You need a Fire TV running Android 11 (API 30) or later, an Alexa Voice Remote, 
 Both interfaces start in English. Choose English, Russian or German using **Language** in the installer or **Interface language** on the TV. [Dictation language](docs/setup.md#dictation-language) is independent and defaults to Russian. Choose from 16 languages or auto-detection.
 
 ## Compatibility
+
+**LeanKey is required for keyboard dictation.** In Filmix and SmartTube Beta on the tested Fire TV Stick, the built-in Amazon keyboard sent voice input to Alexa even with VoiceInputBridge selected as the Android recognizer. If you see the Amazon keyboard, switch to LeanKey before dictating.
 
 Tested with a Fire TV Stick 4K (2nd generation), Fire OS 8, LeanKey and GroqCloud Whisper Large V3 Turbo. In Filmix search and SmartTube Beta main search, Smart Return closed Amazon search and inserted the spoken query. SmartTube’s channel filter did not start recognition. Gemini support has not been tested with a live key.
 
@@ -235,7 +237,7 @@ Turn off ADB Debugging if enabled only for setup. Dictation works without the co
 
 ### On Fire TV
 
-1. Select **Check for updates** at the bottom of VoiceInputBridge. This is the only time the app checks GitHub for a new stable release.
+1. Select **Check for updates** at the bottom left of VoiceInputBridge. This is the only time the app checks GitHub for a new stable release.
 2. Review the versions and select **Download update** or **Cancel**.
 3. If prompted, select **Open settings**. Under **Developer Options → Install unknown apps**, allow VoiceInputBridge. Press **Back** to return within 10 minutes.
 4. Confirm the update in the Fire TV installer. Reopen VoiceInputBridge if it closes. You can turn off the installation permission afterwards.

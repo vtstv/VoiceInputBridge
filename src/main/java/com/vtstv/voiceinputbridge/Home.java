@@ -139,9 +139,7 @@ public class Home extends Page {
     preview.addView(search, -1, dp(48));
     caption(preview, getString(R.string.privacy), 13, GREY)
         .setPadding(0, dp(10), 0, 0);
-    LinearLayout bottom = footer();
-    bottom.setGravity(Gravity.CENTER_VERTICAL);
-    bottom.addView(new Space(this), new LinearLayout.LayoutParams(0, 1, 1));
+    LinearLayout bottom = row();
     LinearLayout updateRow = new LinearLayout(this);
     bottom.addView(updateRow, dp(198), -2);
     Button update = button(updateRow, getString(R.string.check_updates), v -> updates.check());
@@ -155,6 +153,7 @@ public class Home extends Page {
     permissions.setSingleLine();
     LinearLayout languages = new LinearLayout(this);
     bottom.addView(languages, dp(232), -2);
+    addCredits(bottom);
     Button uiLanguage = button(languages, getString(R.string.ui_language) + "  ·  "
         + Ui.NAMES[Ui.index(this)], v -> select(getString(R.string.ui_language),
             Ui.NAMES, Ui.index(this), i -> {

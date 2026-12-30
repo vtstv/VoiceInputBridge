@@ -3,8 +3,8 @@
 <manifest
   xmlns:android="http://schemas.android.com/apk/res/android"
   package="com.vtstv.voiceinputbridge"
-  android:versionCode="19"
-  android:versionName="1.12.1">
+  android:versionCode="20"
+  android:versionName="1.12.2">
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <uses-sdk

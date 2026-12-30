@@ -44,7 +44,7 @@ public class Listen extends Page {
     LinearLayout actions = row();
     main = button(actions, getString(R.string.start, provider()), v -> go());
     button(actions, getString(R.string.cancel), v -> finish());
-    footer();
+    addCredits(row());
     main.requestFocus();
     try {
       key = vault(null);

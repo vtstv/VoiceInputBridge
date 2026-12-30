@@ -50,9 +50,10 @@ abstract class Page extends Activity {
 
   }
 
-  LinearLayout footer() {
+  void addCredits(LinearLayout footer) {
     final String url = "https://github.com/vtstv";
-    LinearLayout footer = row();
+    footer.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
+    footer.addView(new Space(this), new LinearLayout.LayoutParams(0, 1, 1));
     TextView credit = new TextView(this);
     credit.setText("© Murr    ·    ");
     credit.setTextSize(13);
@@ -75,7 +76,6 @@ abstract class Page extends Activity {
             toast(getString(R.string.browser, url));
           }
         });
-    return footer;
   }
 
   void toast(String msg) {
