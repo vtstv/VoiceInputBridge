@@ -67,7 +67,8 @@ function Remove-OldGitHubReleases {
         Write-Warning 'Could not list GitHub releases. Skipping GitHub release pruning.'
         return
     }
-    $releases = @($raw | ConvertFrom-Json | Where-Object {
+    $parsed = ($raw -join "`n") | ConvertFrom-Json
+    $releases = @($parsed | Where-Object {
         $_.tagName -match '^v\d+(\.\d+){1,3}$'
     } | Sort-Object -Property { [version]($_.tagName.Substring(1)) } -Descending)
     if ($releases.Count -le $Keep) { return }
