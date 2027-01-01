@@ -490,12 +490,13 @@ public class Home extends Page {
     AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(R.string.permissions)
         .setMessage(report).setNegativeButton(android.R.string.cancel, null);
     if (!own) {
-      dialog.setPositiveButton(R.string.ask_mic, (d, i) -> requestPermissions(new String[] {AUDIO}, REQUEST_MIC));
-      dialog.setNeutralButton(R.string.settings, (d, i) -> openPermissions(getPackageName()));
+      dialog.setPositiveButton(R.string.settings, (d, i) -> openPermissions(getPackageName()));
+      dialog.setNeutralButton(R.string.ask_mic, (d, i) -> requestPermissions(new String[] {AUDIO}, REQUEST_MIC));
     } else if (keyboardMissing) {
       dialog.setPositiveButton(R.string.keyboard_settings, (d, i) -> openPermissions(KEYBOARD));
     }
-    dialog.show();
+    AlertDialog shown = dialog.show();
+    if (!own) shown.getButton(AlertDialog.BUTTON_POSITIVE).requestFocus();
   }
 
   @Override

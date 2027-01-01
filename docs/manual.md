@@ -15,7 +15,7 @@ Approve the debugging prompt on the TV.
 ## 2. Install VoiceInputBridge
 
 ```sh
-adb -s <FIRE_TV_IP>:5555 install -r VoiceInputBridge-1.18.0.apk
+adb -s <FIRE_TV_IP>:5555 install -r VoiceInputBridge-1.18.1.apk
 ```
 
 ## 3. Grant microphone permission

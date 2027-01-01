@@ -107,4 +107,9 @@
   <string name="remote_always_on">On</string>
   <string name="remote_always_enable">Enable always ready</string>
   <string name="remote_always_warning">This setting stays enabled until you turn it off, including after app restart. Ready is shown in any safe empty text field (passwords, OTP, cards and API keys stay excluded). A matching voice recording can send audio to %1$s even if started by another app. Amazon may also process audio. Do not speak private information while Ready is visible. Turn this setting off in VoiceInputBridge at any time.</string>
+  <string name="mic_lost_title">Microphone access removed</string>
+  <string name="mic_lost_body">Fire OS revoked microphone access for VoiceInputBridge, so voice input is paused.\n\nOpen settings, then press OK on Permissions, Microphone, and Allow only while using the app. You can also turn off Remove permissions if app isn’t used.</string>
+  <string name="mic_missing_chip">Microphone access missing</string>
+  <string name="mic_restored">Microphone access restored.</string>
+  <string name="later">Later</string>
 </resources>

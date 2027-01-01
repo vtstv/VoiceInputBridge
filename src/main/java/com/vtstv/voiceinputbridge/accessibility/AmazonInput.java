@@ -2,6 +2,7 @@
 package com.vtstv.voiceinputbridge.accessibility;
 
 import com.vtstv.voiceinputbridge.Listen;
+import com.vtstv.voiceinputbridge.MicAccess;
 import com.vtstv.voiceinputbridge.R;
 import com.vtstv.voiceinputbridge.SmartReturn;
 import com.vtstv.voiceinputbridge.audio.Capture;
@@ -46,11 +47,12 @@ public final class AmazonInput {
   private int previousFlags;
   private int previousEventTypes;
   private boolean screenReceiverRegistered;
+  private boolean missingPermission;
   private String waitingReason = "";
 
   private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
     @Override public void onReceive(Context context, Intent intent) {
-      if (!active()) return;
+      if (!monitoring()) return;
       if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
         ui.removeCallbacks(watch);
         if (mic == null) {
@@ -120,6 +122,29 @@ public final class AmazonInput {
   }
   public boolean permanent() { return expires == RemoteMode.ALWAYS; }
   public boolean active() { return RemoteMode.active(expires, SystemClock.elapsedRealtime()); }
+  public boolean awaitingPermission() { return missingPermission; }
+  private boolean monitoring() { return active() || missingPermission; }
+
+  public void watchMissingPermission() {
+    if (missingPermission) return;
+    stop();
+    missingPermission = true;
+    waitingReason = "";
+    try {
+      windows(true);
+      if (!screenReceiverRegistered) {
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(Intent.ACTION_SCREEN_OFF);
+        filter.addAction(Intent.ACTION_SCREEN_ON);
+        service.registerReceiver(screenReceiver, filter);
+        screenReceiverRegistered = true;
+      }
+      android.util.Log.i("VoiceInputBridge", "Microphone permission missing; watching input fields");
+      if (interactive()) ui.post(watch);
+    } catch (RuntimeException unavailable) {
+      stop();
+    }
+  }
 
   public boolean start(boolean always) {
     if (!(always ? supportedIme(service) : selected(service)) || !permitted()) return false;
@@ -191,7 +216,7 @@ public final class AmazonInput {
   }
 
   public void onEvent(AccessibilityEvent e) {
-    if (!active() || !interactive()) return;
+    if (!monitoring() || !interactive()) return;
     int type = e.getEventType();
     if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
         || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED
@@ -216,9 +241,10 @@ public final class AmazonInput {
   }
 
   public void stop() {
-    if (expires == 0) return;
+    if (expires == 0 && !missingPermission) return;
     android.util.Log.i("VoiceInputBridge", "Amazon session ended");
     expires = 0;
+    missingPermission = false;
     ui.removeCallbacksAndMessages(null);
     if (screenReceiverRegistered) {
       screenReceiverRegistered = false;
@@ -314,8 +340,57 @@ public final class AmazonInput {
     } finally { root.recycle(); }
   }
 
+  private boolean readyMissing() {
+    if (!interactive()) return false;
+    if (Listen.isForeground()) return false;
+    AccessibilityNodeInfo root = service.getRootInActiveWindow();
+    if (root == null) return false;
+    try {
+      String pkg = String.valueOf(root.getPackageName());
+      if ("com.amazon.tv.settings.v2".equals(pkg) || !supported(pkg)) return false;
+      int id = service.remoteField(root, pkg, -1, false);
+      if (id < 0) return false;
+      if (window != id || !pkg.equals(app) || chip == null) {
+        if (!show(R.string.mic_missing_chip)) return false;
+        window = id;
+        app = pkg;
+        if (MicAccess.mayPrompt(service)) {
+          MicAccess.markPrompted(service);
+          try {
+            service.startActivity(new Intent(service, MicAccess.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+          } catch (RuntimeException ignored) {
+            // Keep the amber overlay chip visible if launching the prompt is blocked.
+          }
+        }
+      }
+      return true;
+    } finally {
+      root.recycle();
+    }
+  }
+
   private final Runnable watch = new Runnable() {
     public void run() {
+      if (missingPermission) {
+        if (permitted()) {
+          MicAccess.clearCooldown(service);
+          start(true);
+          return;
+        }
+        if (!interactive()) {
+          hide();
+          return;
+        }
+        try {
+          if (!readyMissing()) hide();
+        } catch (RuntimeException unavailable) {
+          stop();
+          return;
+        }
+        ui.postDelayed(this, 1500);
+        return;
+      }
       if (!active() || !(permanent() ? supportedIme(service) : selected(service)) || !permitted()) {
         stop();
         return;

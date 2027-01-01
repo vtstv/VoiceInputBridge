@@ -107,4 +107,9 @@
   <string name="remote_always_on">An</string>
   <string name="remote_always_enable">Immer bereit aktivieren</string>
   <string name="remote_always_warning">Die Einstellung bleibt bis zum Ausschalten aktiv, auch nach einem Neustart der App. Bereit erscheint in jedem sicheren leeren Textfeld (Passwörter, OTP, Karten und API-Schlüssel bleiben ausgeschlossen). Eine passende Sprachaufnahme kann Audio an %1$s senden, auch wenn sie von einer anderen App gestartet wurde. Amazon kann Audio ebenfalls verarbeiten. Sprechen Sie keine vertraulichen Informationen, solange Bereit sichtbar ist. Die Einstellung lässt sich jederzeit in VoiceInputBridge ausschalten.</string>
+  <string name="mic_lost_title">Mikrofonzugriff entfernt</string>
+  <string name="mic_lost_body">Fire OS hat den Mikrofonzugriff für VoiceInputBridge entzogen, daher ist die Spracheingabe pausiert.\n\nÖffnen Sie die Einstellungen und bestätigen Sie Berechtigungen, Mikrofon und Nur bei Nutzung der App. Dort können Sie auch das Entfernen ungenutzter Berechtigungen ausschalten.</string>
+  <string name="mic_missing_chip">Kein Mikrofonzugriff</string>
+  <string name="mic_restored">Mikrofonzugriff wiederhergestellt.</string>
+  <string name="later">Später</string>
 </resources>

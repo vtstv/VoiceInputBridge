@@ -71,9 +71,13 @@ public final class SmartReturn extends AccessibilityService {
   private void syncAlways() {
     boolean supported = AmazonInput.supportedIme(this);
     boolean permission = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == 0;
-    if (RemoteMode.shouldMonitor(supported, permission, persistentRequested())) {
-      if (!remote.permanent()) remote.start(true);
-    } else if (!supported || !permission || remote.permanent()) {
+    boolean requested = persistentRequested();
+    if (RemoteMode.shouldMonitor(supported, permission, requested)) {
+      MicAccess.clearCooldown(this);
+      if (!remote.permanent() || remote.awaitingPermission()) remote.start(true);
+    } else if (supported && requested && !permission) {
+      if (!remote.awaitingPermission()) remote.watchMissingPermission();
+    } else if (!supported || !permission || remote.permanent() || remote.awaitingPermission()) {
       remote.stop();
     }
   }
@@ -89,7 +93,7 @@ public final class SmartReturn extends AccessibilityService {
   static void returnToHome() {
     if (service == null) return;
     service.cancelQuick();
-    if (!service.remote.permanent()) service.remote.stop();
+    if (!service.remote.permanent() && !service.remote.awaitingPermission()) service.remote.stop();
     service.syncAlways();
   }
 
